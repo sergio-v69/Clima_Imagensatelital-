@@ -32,7 +32,7 @@ h1{font-size:21px;line-height:1.1;margin:0;font-weight:650}
 #sello b{display:block;font-size:clamp(17px,4.2cqw,30px);font-weight:700;letter-spacing:.3px}
 #sello span{display:block;font-size:clamp(11px,2.2cqw,15px);color:#ddd;margin-top:2px}
 #barraT{position:absolute;left:0;right:0;bottom:0;padding:5px 14px 4px;background:#000;color:#fff;pointer-events:none}
-#logoMuni{position:absolute;right:8px;bottom:calc(100% + 6px);display:block;width:clamp(84px,20cqw,150px);height:auto;background:#fff;border-radius:6px;box-shadow:0 1px 4px #0009}
+#logoMuni{position:absolute;right:8px;bottom:calc(100% + 6px);display:block;width:clamp(110px,26cqw,200px);height:auto;background:#fff;border-radius:6px;box-shadow:0 1px 4px #0009}
 #barraT .bt{height:clamp(7px,1.6cqw,12px);border:1px solid #fff8;background:linear-gradient(90deg,#fff 0%,#fff 12.4%,#000 21.2%,#040000 21.4%,#f00 27.7%,#ff0 34.8%,#0f0 41.5%,#000073 48.7%,#0ff 57.3%,#bebebe 58.2%,#7d7d7d 100%)}
 #barraT .bm{position:relative;height:clamp(12px,2.4cqw,16px);margin:0 4px;font-size:clamp(10px,2cqw,13px);font-variant-numeric:tabular-nums}
 #barraT .bm span{position:absolute;top:1px;transform:translateX(-50%);white-space:nowrap}
@@ -666,7 +666,7 @@ function dibujarLogo(x, W, H) {
   const im = $('logoMuni');
   if (!im.complete || !im.naturalWidth) return;
   const e = Math.max(1, W / 640);
-  const lw = Math.round(Math.min(150 * e, Math.max(84, W * .2))), lh = Math.round(lw * im.naturalHeight / im.naturalWidth);
+  const lw = Math.round(Math.min(200 * e, Math.max(110, W * .26))), lh = Math.round(lw * im.naturalHeight / im.naturalWidth);
   const lx = W - 8 * e - lw, ly = H - 36 * e - 6 * e - lh, r = 6 * e;
   x.save();
   x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 4 * e; x.shadowOffsetY = e;
