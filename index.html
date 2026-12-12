@@ -62,7 +62,9 @@ select{width:100%}
 .esc-r{height:12px;border-radius:6px;margin:6px 0 2px;background:linear-gradient(90deg,#12d40f,#c6f000,#ffd000,#ff5a00,#ff0a5a,#ff00ff)}
 .extremos{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute)}
 .leyenda p{margin:10px 0 0}
-#compartir svg{width:20px;height:20px}
+#compartir svg,#refrescar svg{width:20px;height:20px}
+#refrescar.girando svg{animation:girar .8s linear infinite}
+@keyframes girar{to{transform:rotate(360deg)}}
 dialog{max-width:min(560px,94vw);width:100%;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);padding:14px 16px}
 dialog::backdrop{background:#000a}
 dialog h2{font-size:17px;margin:0 0 8px}
@@ -125,6 +127,7 @@ footer .fila{flex-wrap:wrap}
     <button id="ant" aria-label="Cuadro anterior"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
     <button id="play" aria-label="Pausa"><svg viewBox="0 0 24 24" id="icoPlay"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
     <button id="sig" aria-label="Cuadro siguiente"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+    <button id="refrescar" aria-label="Actualizar imágenes" title="Actualizar imágenes"><svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg></button>
     <button id="compartir" aria-label="Compartir animación" title="Compartir animación"><svg viewBox="0 0 24 24"><path d="M18 16.1c-.8 0-1.4.3-2 .8l-7.1-4.2c.1-.2.1-.5.1-.7s0-.5-.1-.7l7-4.1c.5.5 1.2.8 2 .8 1.7 0 3-1.3 3-3s-1.3-3-3-3-3 1.3-3 3c0 .2 0 .5.1.7L8 9.8C7.5 9.3 6.8 9 6 9c-1.7 0-3 1.3-3 3s1.3 3 3 3c.8 0 1.5-.3 2-.8l7.1 4.2c-.1.2-.1.4-.1.6 0 1.6 1.3 2.9 2.9 2.9s2.9-1.3 2.9-2.9-1.2-2.9-2.8-2.9z"/></svg></button>
     <input type="range" id="linea" min="0" max="0" value="0" aria-label="Elegir cuadro">
   </div>
@@ -508,7 +511,22 @@ $('segMarca').onclick = e => {
 };
 $('cuadros').onchange = e => { cfg.n = +e.target.value; guardar(); if (ultimo) armar(); };
 $('velocidad').oninput = e => { cfg.vel = +e.target.value; guardar(); $('velOut').textContent = FPS[cfg.vel] + ' c/s'; };
-$('actualizar').onclick = () => iniciar();
+// Actualizar: busca el último cuadro publicado y vuelve a armar el loop (las imágenes que ya
+// estaban bajadas salen de la memoria del navegador, así que solo baja lo nuevo y los rayos que faltaban)
+async function actualizar() {
+  const b = $('refrescar');
+  if (b.disabled) return;
+  b.disabled = true; b.classList.add('girando');
+  const antes = ultimo ? +ultimo : 0;
+  try {
+    await Promise.all([iniciar(), new Promise(r => setTimeout(r, 700))]);
+  } finally {
+    b.disabled = false; b.classList.remove('girando');
+  }
+  if (ultimo && +ultimo === antes) $('estado').textContent += ' · no hay imágenes nuevas';
+}
+$('actualizar').onclick = actualizar;
+$('refrescar').onclick = actualizar;
 // --- Compartir la animación como GIF ---
 // Paleta fija pensada para esta imagen: 128 grises, la rampa de colores del canal 13, el amarillo de los rayos y un cubo chico de colores sueltos.
 const RAMPA = [[0,0,0],[4,0,0],[255,0,0],[255,255,0],[0,255,0],[0,0,115],[0,255,255]];
