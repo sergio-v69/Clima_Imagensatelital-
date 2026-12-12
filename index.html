@@ -165,7 +165,7 @@ footer .fila{flex-wrap:wrap}
       <a id="original" href="#" target="_blank" rel="noopener">Abrir imagen original</a>
     </div>
     <div id="datos"></div>
-    <p>Imágenes: NOAA/NESDIS/STAR (cdn.star.nesdis.noaa.gov), sector Southern South America, GOES-19 ABI banda 13 cada 10 minutos y GLM densidad de flashes cada 5 minutos. Cada imagen aparece unos 10 a 12 minutos después de la hora del cuadro. La app revisa si hay una nueva cada 2 minutos.</p>
+    <p>Imágenes: NOAA/NESDIS/STAR (cdn.star.nesdis.noaa.gov), sector Southern South America, GOES-19 ABI banda 13 cada 10 minutos y GLM densidad de flashes cada 5 minutos. Cada imagen del canal 13 aparece unos 10 a 12 minutos después de la hora del cuadro, y la de rayos unos 25 minutos después, así que los últimos cuadros pueden mostrarse un rato sin rayos. La app revisa si hay una nueva cada 2 minutos.</p>
   </footer>
 </main>
 <script>
@@ -326,7 +326,7 @@ function mostrar(i) {
   const s = document.createElement('small');
   let txt = `Cuadro ${idx + 1} de ${v.length}`;
   if (idx === v.length - 1) txt += ' · el más reciente';
-  if (cfg.rayos !== 'no') txt += c.glmOk ? ' · con rayos' : (c.glmOk === false ? ' · sin dato de rayos' : ' · cargando rayos');
+  if (cfg.rayos !== 'no') txt += c.glmOk ? ' · con rayos' : (c.glmOk === false ? (Date.now() - c.t < 40 * 60e3 ? ' · rayos todavía no publicados' : ' · sin dato de rayos') : ' · cargando rayos');
   s.textContent = txt;
   $('hora').append(s);
   $('linea').value = idx;
@@ -409,7 +409,7 @@ async function revisarNuevo() {
     if (!jugando) idx = validos().length - 1;
   }
   // reintenta rayos que todavía no estaban publicados
-  if (cfg.rayos !== 'no') for (const c of cuadros) if (c.glmOk === false) { c.glm.remove(); c.glm = null; c.glmOk = null; cargarGLM(c); }
+  if (cfg.rayos !== 'no') for (const c of cuadros) if (c.glmOk === false && Date.now() - c.t < 60 * 60e3) { c.glm.remove(); c.glm = null; c.glmOk = null; cargarGLM(c); }
   estado();
 }
 
