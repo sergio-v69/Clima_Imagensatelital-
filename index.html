@@ -62,6 +62,17 @@ select{width:100%}
 .esc-r{height:12px;border-radius:6px;margin:6px 0 2px;background:linear-gradient(90deg,#12d40f,#c6f000,#ffd000,#ff5a00,#ff0a5a,#ff00ff)}
 .extremos{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute)}
 .leyenda p{margin:10px 0 0}
+#compartir svg{width:20px;height:20px}
+dialog{max-width:min(560px,94vw);width:100%;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);padding:14px 16px}
+dialog::backdrop{background:#000a}
+dialog h2{font-size:17px;margin:0 0 8px}
+#compPrev{display:block;width:100%;max-height:55vh;object-fit:contain;border-radius:10px;background:#000;margin:8px 0}
+#compPrev[hidden]{display:none}
+#compTexto{font-size:14px;color:var(--mute);margin:6px 0}
+.compBot{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.compBot>*{flex:1}
+.compBot a{display:grid;place-items:center;min-height:44px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;padding:0 12px}
+#compEnviar{background:var(--acc);border-color:var(--acc);color:#1b0d00;font-weight:600}
 footer{margin-top:14px;font-size:13px;color:var(--mute)}
 footer a{color:var(--ink)}
 footer .fila{flex-wrap:wrap}
@@ -112,6 +123,7 @@ footer .fila{flex-wrap:wrap}
     <button id="ant" aria-label="Cuadro anterior"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
     <button id="play" aria-label="Pausa"><svg viewBox="0 0 24 24" id="icoPlay"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
     <button id="sig" aria-label="Cuadro siguiente"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+    <button id="compartir" aria-label="Compartir animación" title="Compartir animación"><svg viewBox="0 0 24 24"><path d="M18 16.1c-.8 0-1.4.3-2 .8l-7.1-4.2c.1-.2.1-.5.1-.7s0-.5-.1-.7l7-4.1c.5.5 1.2.8 2 .8 1.7 0 3-1.3 3-3s-1.3-3-3-3-3 1.3-3 3c0 .2 0 .5.1.7L8 9.8C7.5 9.3 6.8 9 6 9c-1.7 0-3 1.3-3 3s1.3 3 3 3c.8 0 1.5-.3 2-.8l7.1 4.2c-.1.2-.1.4-.1.6 0 1.6 1.3 2.9 2.9 2.9s2.9-1.3 2.9-2.9-1.2-2.9-2.8-2.9z"/></svg></button>
     <input type="range" id="linea" min="0" max="0" value="0" aria-label="Elegir cuadro">
   </div>
 
@@ -171,6 +183,17 @@ footer .fila{flex-wrap:wrap}
       <div class="extremos"><span>Pocos flashes</span><span>Muchos flashes</span></div>
     </div>
   </div>
+
+  <dialog id="dlgComp" aria-labelledby="compTit">
+    <h2 id="compTit">Compartir la animación</h2>
+    <p id="compTexto"></p>
+    <img id="compPrev" alt="Vista previa del GIF animado" hidden>
+    <div class="compBot" id="compAcciones" hidden>
+      <button id="compEnviar">Compartir</button>
+      <a id="compBajar" href="#">Descargar GIF</a>
+    </div>
+    <div class="compBot"><button id="compCerrar">Cerrar</button></div>
+  </dialog>
 
   <footer>
     <div class="fila">
@@ -439,7 +462,7 @@ $('sig').onclick = () => { setPlay(false); mostrar(idx + 1); };
 $('linea').oninput = e => { setPlay(false); mostrar(+e.target.value); };
 visor.onclick = () => setPlay(!jugando);
 document.addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || $('dlgComp').open) return;
   if (e.key === ' ') { e.preventDefault(); setPlay(!jugando); }
   if (e.key === 'ArrowLeft') { setPlay(false); mostrar(idx - 1); }
   if (e.key === 'ArrowRight') { setPlay(false); mostrar(idx + 1); }
@@ -465,6 +488,258 @@ $('segMarca').onclick = e => {
 $('cuadros').onchange = e => { cfg.n = +e.target.value; guardar(); if (ultimo) armar(); };
 $('velocidad').oninput = e => { cfg.vel = +e.target.value; guardar(); $('velOut').textContent = FPS[cfg.vel] + ' c/s'; };
 $('actualizar').onclick = () => iniciar();
+// --- Compartir la animación como GIF ---
+// Paleta fija pensada para esta imagen: 128 grises, la rampa de colores del canal 13, el amarillo de los rayos y un cubo chico de colores sueltos.
+const RAMPA = [[0,0,0],[4,0,0],[255,0,0],[255,255,0],[0,255,0],[0,0,115],[0,255,255]];
+const PALETA = (() => {
+  const p = [];
+  for (let i = 0; i < 128; i++) { const v = Math.round(i * 255 / 127); p.push([v, v, v]); }
+  for (let s = 0; s < RAMPA.length - 1; s++) {
+    const a = RAMPA[s], b = RAMPA[s + 1], n = s === 0 ? 4 : 19;
+    for (let k = 0; k < n; k++) { const f = k / n; p.push(a.map((x, j) => Math.round(x + (b[j] - x) * f))); }
+  }
+  p.push([0, 255, 255], [255, 233, 77]);
+  const niv = [0, 128, 255];
+  for (const r of niv) for (const g of niv) for (const b of niv) if (p.length < 255) p.push([r, g, b]);
+  while (p.length < 256) p.push([0, 0, 0]);
+  return p; // el índice 255 queda como transparente
+})();
+let LUT = null;
+function armarLUT() {
+  LUT = new Uint8Array(32768);
+  for (let r = 0; r < 32; r++) for (let g = 0; g < 32; g++) for (let b = 0; b < 32; b++) {
+    const R = r * 8 + 4, G = g * 8 + 4, B = b * 8 + 4;
+    let mej = 0, dm = 1e9;
+    for (let i = 0; i < 255; i++) {
+      const q = PALETA[i], d = 3 * (R - q[0]) ** 2 + 4 * (G - q[1]) ** 2 + 2 * (B - q[2]) ** 2;
+      if (d < dm) { dm = d; mej = i; }
+    }
+    LUT[(r << 10) | (g << 5) | b] = mej;
+  }
+}
+
+// Codificador LZW de GIF (mismo esquema que omggif)
+function lzw(px, out) {
+  const min = 8, clear = 256, eoi = 257;
+  let size = min + 1, next = eoi + 1, cur = 0, shift = 0;
+  const bytes = [];
+  const emit = c => { cur |= c << shift; shift += size; while (shift >= 8) { bytes.push(cur & 255); cur >>= 8; shift -= 8; } };
+  let tabla = new Map();
+  emit(clear);
+  let ib = px[0];
+  for (let i = 1; i < px.length; i++) {
+    const k = px[i], key = ib << 8 | k, c = tabla.get(key);
+    if (c === undefined) {
+      emit(ib);
+      if (next === 4096) { emit(clear); next = eoi + 1; size = min + 1; tabla = new Map(); }
+      else { if (next >= (1 << size)) size++; tabla.set(key, next++); }
+      ib = k;
+    } else ib = c;
+  }
+  emit(ib); emit(eoi);
+  if (shift > 0) bytes.push(cur & 255);
+  out.push(min);
+  for (let i = 0; i < bytes.length; i += 255) {
+    const n = Math.min(255, bytes.length - i);
+    out.push(n);
+    for (let j = 0; j < n; j++) out.push(bytes[i + j]);
+  }
+  out.push(0);
+}
+
+function cargarCORS(url) {
+  return new Promise(res => {
+    const im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.onload = () => res(im);
+    im.onerror = () => res(null);
+    im.src = url + (url.includes('?') ? '&' : '?') + 'cors=1';
+  });
+}
+
+function dibujarSello(x, W, d) {
+  const e = Math.max(1, W / 640);
+  x.font = `700 ${Math.round(24 * e)}px system-ui,sans-serif`;
+  const t1 = fHora.format(d) + ' HOA';
+  x.font = `700 ${Math.round(24 * e)}px system-ui,sans-serif`;
+  const w1 = x.measureText(t1).width;
+  x.font = `${Math.round(13 * e)}px system-ui,sans-serif`;
+  const t2 = fDia.format(d) + ' · ' + fHoraU.format(d) + ' UTC';
+  const w2 = x.measureText(t2).width;
+  const bw = Math.max(w1, w2) + 18 * e, bh = 50 * e;
+  x.fillStyle = 'rgba(0,0,0,.75)';
+  x.fillRect(8 * e, 8 * e, bw, bh);
+  x.fillStyle = '#fff'; x.textBaseline = 'top';
+  x.font = `700 ${Math.round(24 * e)}px system-ui,sans-serif`;
+  x.fillText(t1, 17 * e, 13 * e);
+  x.fillStyle = '#ddd';
+  x.font = `${Math.round(13 * e)}px system-ui,sans-serif`;
+  x.fillText(t2, 17 * e, 40 * e);
+  // crédito
+  x.font = `${Math.round(11 * e)}px system-ui,sans-serif`;
+  const cr = 'GOES-19 canal 13 · NOAA/STAR';
+  const wc = x.measureText(cr).width;
+  x.fillStyle = 'rgba(0,0,0,.6)';
+  x.fillRect(W - wc - 16 * e, 8 * e, wc + 8 * e, 17 * e);
+  x.fillStyle = '#eee';
+  x.fillText(cr, W - wc - 12 * e, 11 * e);
+}
+function dibujarBarra(x, W, H) {
+  const e = Math.max(1, W / 640);
+  const bx = 8 * e, bw = W - 16 * e, bh = 34 * e, by = H - bh - 8 * e;
+  x.fillStyle = 'rgba(0,0,0,.75)';
+  x.fillRect(bx, by, bw, bh);
+  const ix = bx + 8 * e, iw = bw - 16 * e, iy = by + 5 * e, ih = 10 * e;
+  const g = x.createLinearGradient(ix, 0, ix + iw, 0);
+  [[0, '#fff'], [.069, '#fff'], [.118, '#000'], [.119, '#040000'], [.154, '#f00'], [.194, '#ff0'], [.231, '#0f0'], [.271, '#000073'], [.319, '#0ff'], [.324, '#bebebe'], [1, '#000']].forEach(([o, c]) => g.addColorStop(o, c));
+  x.fillStyle = g; x.fillRect(ix, iy, iw, ih);
+  x.strokeStyle = 'rgba(255,255,255,.6)'; x.lineWidth = 1; x.strokeRect(ix, iy, iw, ih);
+  x.fillStyle = '#fff'; x.textBaseline = 'top';
+  x.font = `${Math.round(11 * e)}px system-ui,sans-serif`;
+  const et = ['−110', '−59', '−20 °C', '6', '31', '57'];
+  et.forEach((t, i) => {
+    const px = ix + iw * i / 5, w = x.measureText(t).width;
+    x.fillRect(px - .5, iy + ih, 1, 3 * e);
+    const tx = i === 0 ? px : i === 5 ? px - w : px - w / 2;
+    x.fillText(t, tx, iy + ih + 4 * e);
+  });
+}
+function dibujarMarca(x, cx, cy, W) {
+  const e = Math.max(1, W / 640);
+  x.lineWidth = 2 * e;
+  x.strokeStyle = 'rgba(0,0,0,.7)'; x.beginPath(); x.arc(cx, cy, 7 * e, 0, 7); x.stroke();
+  x.strokeStyle = '#fff'; x.beginPath(); x.arc(cx, cy, 5 * e, 0, 7); x.stroke();
+  x.font = `600 ${Math.round(12 * e)}px system-ui,sans-serif`; x.textBaseline = 'middle';
+  x.lineWidth = 3 * e; x.strokeStyle = 'rgba(0,0,0,.8)'; x.strokeText('Resistencia', cx + 10 * e, cy);
+  x.fillStyle = '#fff'; x.fillText('Resistencia', cx + 10 * e, cy);
+}
+// Igual que el filtro #rayos: deja las manchas de color del GLM, amarillas con borde negro
+function sumarRayos(dst, src, W, H) {
+  const n = W * H, m = new Float32Array(n), s = src.data, d = dst.data;
+  const cl = v => v < 0 ? 0 : v > 1 ? 1 : v;
+  for (let i = 0; i < n; i++) {
+    const r = s[i * 4] / 255, g = s[i * 4 + 1] / 255, b = s[i * 4 + 2] / 255;
+    const a = 1 - (1 - cl(r - b)) * (1 - cl(g - b)) * (1 - cl(r - g)) * (1 - cl(b - g));
+    m[i] = cl(5 * a - 3.2);
+  }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x;
+    let h = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const yy = y + dy, xx = x + dx;
+      if (yy >= 0 && yy < H && xx >= 0 && xx < W && m[yy * W + xx] > h) h = m[yy * W + xx];
+    }
+    if (!h) continue;
+    const ah = h * .85, an = m[i], o = i * 4;
+    for (let j = 0; j < 3; j++) {
+      let v = d[o + j] * (1 - ah);
+      v = v * (1 - an) + [255, 233, 77][j] * an;
+      d[o + j] = v;
+    }
+  }
+}
+
+const espera = () => new Promise(r => setTimeout(r, 0));
+let gifURL = null, gifArchivo = null;
+
+async function armarGIF(aviso) {
+  const v = validos().slice();
+  if (!v.length) throw new Error('Todavía no hay imágenes cargadas.');
+  const vista = VISTAS[cfg.vista];
+  const cuad = vista.ar === '1/1';
+  const W = cuad ? 640 : 800, H = cuad ? 640 : 480;
+  let w = W * vista.z, h = w * 0.6;
+  if (h < H) { h = H; w = h / 0.6; }
+  let ox = W / 2 - vista.cx * w, oy = H / 2 - vista.cy * h;
+  ox = Math.min(0, Math.max(W - w, ox)); oy = Math.min(0, Math.max(H - h, oy));
+  const conRayos = cfg.rayos !== 'no';
+  if (!LUT) { aviso('Preparando colores…'); await espera(); armarLUT(); }
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const x = cv.getContext('2d', {willReadFrequently: true});
+  const cv2 = document.createElement('canvas'); cv2.width = W; cv2.height = H;
+  const x2 = cv2.getContext('2d', {willReadFrequently: true});
+  x.imageSmoothingQuality = x2.imageSmoothingQuality = 'high';
+
+  const out = [];
+  const pushS = s => { for (let i = 0; i < s.length; i++) out.push(s.charCodeAt(i)); };
+  const u16 = n => out.push(n & 255, n >> 8 & 255);
+  pushS('GIF89a'); u16(W); u16(H); out.push(0xF7, 0, 0);
+  for (const c of PALETA) out.push(c[0], c[1], c[2]);
+  out.push(0x21, 0xFF, 11); pushS('NETSCAPE2.0'); out.push(3, 1, 0, 0, 0);
+
+  const base = Math.round(100 / FPS[cfg.vel]);
+  let prev = null, hechos = 0, faltan = 0;
+  for (let i = 0; i < v.length; i++) {
+    const c = v[i];
+    aviso(`Armando cuadro ${i + 1} de ${v.length}…`);
+    const [im13, imG] = await Promise.all([
+      cfg.rayos === 'solo' ? null : cargarCORS(c.c13.src),
+      conRayos && c.glmOk ? cargarCORS(c.glm.src) : null
+    ]);
+    if (cfg.rayos !== 'solo' && !im13) { if (i === 0 && !hechos) throw new Error('cors'); faltan++; continue; }
+    if (cfg.rayos === 'solo' && !imG) { faltan++; continue; }
+    x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
+    x.drawImage(cfg.rayos === 'solo' ? imG : im13, ox, oy, w, h);
+    if (cfg.rayos === 'sobre' && imG) {
+      x2.clearRect(0, 0, W, H); x2.drawImage(imG, ox, oy, w, h);
+      const dst = x.getImageData(0, 0, W, H);
+      sumarRayos(dst, x2.getImageData(0, 0, W, H), W, H);
+      x.putImageData(dst, 0, 0);
+    }
+    if (cfg.marca === 'si') dibujarMarca(x, ox + RES.x * w, oy + RES.y * h, W);
+    dibujarSello(x, W, c.t);
+    dibujarBarra(x, W, H);
+    await espera();
+    const d = x.getImageData(0, 0, W, H).data, n = W * H, px = new Uint8Array(n);
+    for (let k = 0; k < n; k++) px[k] = LUT[(d[k * 4] >> 3) << 10 | (d[k * 4 + 1] >> 3) << 5 | d[k * 4 + 2] >> 3];
+    const idxs = px.slice();
+    if (prev) for (let k = 0; k < n; k++) if (px[k] === prev[k]) px[k] = 255;
+    prev = idxs;
+    const ultimoC = i === v.length - 1;
+    const demora = base + (ultimoC ? 250 : 0);
+    out.push(0x21, 0xF9, 4, (1 << 2) | (prev && hechos ? 1 : 0), demora & 255, demora >> 8, 255, 0);
+    out.push(0x2C); u16(0); u16(0); u16(W); u16(H); out.push(0);
+    lzw(hechos ? px : idxs, out);
+    hechos++;
+    await espera();
+  }
+  if (!hechos) throw new Error('cors');
+  out.push(0x3B);
+  const p0 = v[0].t, p1 = v[v.length - 1].t;
+  const s = new Intl.DateTimeFormat('sv-SE', {timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(p1).replace(/\D/g, '');
+  return {blob: new Blob([new Uint8Array(out)], {type: 'image/gif'}), nombre: `topes-goes19-${s.slice(0, 8)}-${s.slice(8, 12)}.gif`, texto: `Topes nubosos GOES-19 (canal 13), ${fHora.format(p0)} a ${fHora.format(p1)} HOA del ${fDia.format(p1)}`, faltan};
+}
+
+const dlg = $('dlgComp');
+$('compartir').onclick = async () => {
+  setPlay(false);
+  $('compPrev').hidden = true; $('compAcciones').hidden = true; $('compTexto').textContent = '';
+  if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  try {
+    const r = await armarGIF(t => { $('compTexto').textContent = t; });
+    if (gifURL) URL.revokeObjectURL(gifURL);
+    gifURL = URL.createObjectURL(r.blob);
+    gifArchivo = new File([r.blob], r.nombre, {type: 'image/gif'});
+    $('compPrev').src = gifURL; $('compPrev').hidden = false;
+    $('compBajar').href = gifURL; $('compBajar').download = r.nombre;
+    const puede = !!(navigator.canShare && navigator.canShare({files: [gifArchivo]}));
+    $('compEnviar').hidden = !puede;
+    $('compEnviar').dataset.texto = r.texto;
+    $('compAcciones').hidden = false;
+    const mb = (r.blob.size / 1048576).toFixed(1).replace('.', ',');
+    $('compTexto').textContent = `GIF listo: ${mb} MB.` + (r.faltan ? ` No pude leer ${r.faltan} cuadro(s) y quedaron afuera.` : '') + (puede ? '' : ' Este navegador no permite compartir archivos; podés descargarlo y mandarlo desde la galería o la carpeta de descargas.');
+  } catch (e) {
+    $('compTexto').textContent = e.message === 'cors'
+      ? 'NOAA no dejó leer las imágenes para armar el archivo. Probá de nuevo en un rato.'
+      : 'No pude armar el GIF: ' + e.message;
+  }
+};
+$('compEnviar').onclick = async () => {
+  try { await navigator.share({files: [gifArchivo], title: 'Topes nubosos GOES-19', text: $('compEnviar').dataset.texto}); }
+  catch (e) { if (e.name !== 'AbortError') $('compTexto').textContent = 'No se pudo abrir el menú de compartir. Podés descargar el GIF.'; }
+};
+$('compCerrar').onclick = () => dlg.close ? dlg.close() : dlg.removeAttribute('open');
+
 document.addEventListener('visibilitychange', () => { if (!document.hidden) revisarNuevo(); });
 
 // --- estado inicial ---
