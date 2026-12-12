@@ -18,7 +18,7 @@ main{max-width:1100px;margin:0 auto;padding:10px 12px 28px}
 header{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:4px 2px 10px}
 h1{font-size:21px;line-height:1.1;margin:0;font-weight:650}
 #estado{font-size:13px;color:var(--mute)}
-#visor{position:relative;width:100%;overflow:hidden;border-radius:14px;background:#000;aspect-ratio:5/3;touch-action:manipulation;cursor:pointer}
+#visor{container-type:inline-size;position:relative;width:100%;overflow:hidden;border-radius:14px;background:#000;aspect-ratio:5/3;touch-action:manipulation;cursor:pointer}
 .capa{position:absolute;inset:0;overflow:hidden}
 .esc{position:absolute;left:0;top:0}
 .esc img{position:absolute;inset:0;width:100%;height:100%;display:none;user-select:none;-webkit-user-drag:none}
@@ -28,6 +28,17 @@ h1{font-size:21px;line-height:1.1;margin:0;font-weight:650}
 #marca i{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 2px #000a}
 #marca b{position:absolute;left:10px;top:-9px;font:600 12px system-ui,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000;white-space:nowrap}
 #aviso{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:var(--mute);font-size:15px;pointer-events:none}
+#sello{position:absolute;left:8px;top:8px;padding:4px 9px 5px;border-radius:8px;background:#000b;color:#fff;line-height:1.05;pointer-events:none;font-variant-numeric:tabular-nums;text-align:left}
+#sello b{display:block;font-size:clamp(17px,4.2cqw,30px);font-weight:700;letter-spacing:.3px}
+#sello span{display:block;font-size:clamp(11px,2.2cqw,15px);color:#ddd;margin-top:2px}
+#barraT{position:absolute;left:8px;right:8px;bottom:8px;padding:4px 8px 3px;border-radius:8px;background:#000b;color:#fff;pointer-events:none}
+#barraT .bt{height:clamp(7px,1.6cqw,12px);border:1px solid #fff8;background:linear-gradient(90deg,#fff 0%,#fff 6.9%,#000 11.8%,#040000 11.9%,#f00 15.4%,#ff0 19.4%,#0f0 23.1%,#000073 27.1%,#0ff 31.9%,#bebebe 32.4%,#000 100%)}
+#barraT .bm{position:relative;height:clamp(12px,2.4cqw,16px);margin:0 4px;font-size:clamp(10px,2cqw,13px);font-variant-numeric:tabular-nums}
+#barraT .bm span{position:absolute;top:1px;transform:translateX(-50%);white-space:nowrap}
+#barraT .bm span::before{content:"";position:absolute;left:50%;top:-3px;width:1px;height:3px;background:#fff}
+#barraT .bm span:first-child{transform:none}#barraT .bm span:first-child::before{left:0}
+#barraT .bm span:last-child{transform:translateX(-100%)}#barraT .bm span:last-child::before{left:auto;right:0}
+#barraT .bm em{position:absolute;left:50%;top:1px;transform:translateX(-50%);font-style:normal;color:#ccc;display:none}
 #barra{position:absolute;left:0;bottom:0;height:3px;background:var(--acc);width:0;transition:width .3s}
 #hora{margin:10px 0 6px;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel);text-align:center;font-size:17px;font-variant-numeric:tabular-nums}
 #hora small{display:block;font-size:12.5px;color:var(--mute)}
@@ -48,7 +59,6 @@ legend,.lbl{font-size:13px;color:var(--mute);margin-bottom:4px;padding:0}
 .velo output{font-size:14px;color:var(--mute);width:56px;text-align:right}
 select{width:100%}
 .leyenda{margin-top:16px;padding:12px 14px;border-radius:12px;background:var(--panel);font-size:14px}
-.esc-c{height:12px;border-radius:6px;margin:6px 0 2px;background:linear-gradient(90deg,#222,#bbb 38%,#7fe8ff 46%,#1a4fd6 56%,#18c61a 66%,#f4f400 76%,#ff2a00 88%,#7a0000)}
 .esc-r{height:12px;border-radius:6px;margin:6px 0 2px;background:linear-gradient(90deg,#12d40f,#c6f000,#ffd000,#ff5a00,#ff0a5a,#ff00ff)}
 .extremos{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute)}
 .leyenda p{margin:10px 0 0}
@@ -87,6 +97,11 @@ footer .fila{flex-wrap:wrap}
     <div class="capa" id="capaTopes"><div class="esc" id="escTopes"></div></div>
     <div class="capa" id="capaRayos"><div class="esc" id="escRayos"></div></div>
     <div class="capa"><div class="esc" id="escMarca"><div id="marca"><i></i><b>Resistencia</b></div></div></div>
+    <div id="sello" hidden><b id="selloHora">–</b><span id="selloFecha"></span></div>
+    <div id="barraT" aria-hidden="true">
+      <div class="bt"></div>
+      <div class="bm"><span style="left:0">−110</span><span style="left:20%">−59</span><span style="left:40%">−20 °C</span><span style="left:60%">6</span><span style="left:80%">31</span><span style="left:100%">57</span></div>
+    </div>
     <div id="aviso">Cargando imágenes…</div>
     <div id="barra"></div>
   </div>
@@ -149,9 +164,7 @@ footer .fila{flex-wrap:wrap}
 
   <div class="leyenda">
     <strong>Canal 13 (infrarrojo 10,3 µm)</strong>
-    <div class="esc-c"></div>
-    <div class="extremos"><span>Más cálido: suelo, nubes bajas</span><span>Más frío: topes altos</span></div>
-    <p>Los grises son superficie o nubes bajas y medias. Celeste y azul marcan topes fríos; verde, amarillo y rojo, topes cada vez más fríos y altos, típicos de tormentas profundas.</p>
+    <p>La barra sobre la imagen es la escala de colores que usa NOAA/STAR para este canal (temperatura de brillo en °C). Los grises van de unos 57 °C (suelo caliente) a unos −32 °C (nubes medias). Desde ahí empiezan los colores, más o menos así: celeste y azul de −32 a −50 °C, verde y amarillo de −50 a −60 °C, naranja y rojo de −60 a −75 °C, y negro y blanco por debajo de −80 °C, que son los topes de las tormentas más profundas.</p>
     <div id="leyRayos">
       <p><strong>Rayos GLM</strong>: en “Sobre topes” cada mancha amarilla con borde negro es una zona con descargas en los 5 minutos del cuadro. En “Solo rayos” se ve el producto original de densidad de flashes:</p>
       <div class="esc-r"></div>
@@ -220,6 +233,9 @@ function probar(url, ms = 20000) {
 }
 
 const fHOA = new Intl.DateTimeFormat('es-AR', {timeZone: TZ, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
+const fHora = new Intl.DateTimeFormat('es-AR', {timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
+const fHoraU = new Intl.DateTimeFormat('es-AR', {timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
+const fDia = new Intl.DateTimeFormat('es-AR', {timeZone: TZ, day: '2-digit', month: '2-digit'});
 const fUTC = new Intl.DateTimeFormat('es-AR', {timeZone: 'UTC', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
 const limpio = s => s.replace(',', '');
 
@@ -329,6 +345,9 @@ function mostrar(i) {
   if (cfg.rayos !== 'no') txt += c.glmOk ? ' · con rayos' : (c.glmOk === false ? (Date.now() - c.t < 40 * 60e3 ? ' · rayos todavía no publicados' : ' · sin dato de rayos') : ' · cargando rayos');
   s.textContent = txt;
   $('hora').append(s);
+  $('selloHora').textContent = fHora.format(d) + ' HOA';
+  $('selloFecha').textContent = fDia.format(d) + ' · ' + fHoraU.format(d) + ' UTC';
+  $('sello').hidden = false;
   $('linea').value = idx;
   $('original').href = c.c13.src;
 }
@@ -336,7 +355,7 @@ function mostrar(i) {
 function programar() {
   clearTimeout(timer);
   const v = validos();
-  const espera = 1000 / FPS[cfg.vel] + (idx === v.length - 1 ? 1500 : 0);
+  const espera = 1000 / FPS[cfg.vel] + (idx === v.length - 1 ? 2500 : 0);
   timer = setTimeout(() => { timer = null; if (!jugando) return; mostrar(idx + 1); programar(); }, espera);
 }
 function parar() { clearTimeout(timer); timer = null; }
