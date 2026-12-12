@@ -462,21 +462,26 @@ async function revisarNuevo() {
   const t = new Date(+ultimo + PASO);
   if (Date.now() - t < 7 * 60e3) { estado(); return; }
   const ok = await probar(urlC13(t), 30000);
-  if (ok) {
-    ultimo = t;
-    const c = crearCuadro(t);
-    cuadros.push(c);
-    escTopes.appendChild(c.c13);
-    while (cuadros.length > cfg.n) {
-      const viejo = cuadros.shift();
-      viejo.c13.remove();
-      if (viejo.glm) viejo.glm.remove();
-    }
-    if (!jugando) idx = validos().length - 1;
-  }
-  // reintenta rayos que todavía no estaban publicados
-  if (cfg.rayos !== 'no') for (const c of cuadros) if (c.glmOk === false && Date.now() - c.t < 60 * 60e3) { c.glm.remove(); c.glm = null; c.glmOk = null; cargarGLM(c); }
+  if (ok) agregarCuadro(t);
+  reintentarRayos();
   estado();
+}
+function agregarCuadro(t) {
+  ultimo = t;
+  const c = crearCuadro(t);
+  cuadros.push(c);
+  escTopes.appendChild(c.c13);
+  while (cuadros.length > cfg.n) {
+    const viejo = cuadros.shift();
+    viejo.c13.remove();
+    if (viejo.glm) viejo.glm.remove();
+  }
+  if (!jugando) idx = validos().length - 1;
+}
+// reintenta rayos que todavía no estaban publicados
+function reintentarRayos(todos) {
+  if (cfg.rayos === 'no') return;
+  for (const c of cuadros) if (c.glmOk === false && (todos || Date.now() - c.t < 60 * 60e3)) { c.glm.remove(); c.glm = null; c.glmOk = null; cargarGLM(c); }
 }
 
 // --- controles ---
@@ -517,13 +522,27 @@ async function actualizar() {
   const b = $('refrescar');
   if (b.disabled) return;
   b.disabled = true; b.classList.add('girando');
-  const antes = ultimo ? +ultimo : 0;
+  let nuevos = 0;
   try {
-    await Promise.all([iniciar(), new Promise(r => setTimeout(r, 700))]);
+    if (!ultimo) { await iniciar(); return; }
+    $('estado').textContent = 'Buscando imágenes nuevas…';
+    const [t] = await Promise.all([buscarUltimo(), new Promise(r => setTimeout(r, 700))]);
+    if (!t) { $('estado').textContent = 'Sin conexión con el servidor de imágenes'; return; }
+    if ((t - ultimo) / PASO >= cfg.n) { ultimo = t; armar(); return; }
+    while (+ultimo < +t) { agregarCuadro(new Date(+ultimo + PASO)); nuevos++; }
+    // vuelve a pedir los cuadros que habían fallado y los rayos que faltaban
+    cuadros.forEach((c, i) => {
+      if (c.ok !== false) return;
+      const n = crearCuadro(c.t);
+      if (c.glm) c.glm.remove();
+      cuadros[i] = n; escTopes.appendChild(n.c13);
+    });
+    reintentarRayos(true);
+    estado();
+    $('estado').textContent += nuevos ? ` · ${nuevos} ${nuevos === 1 ? 'imagen nueva' : 'imágenes nuevas'}` : ' · no hay imágenes nuevas';
   } finally {
     b.disabled = false; b.classList.remove('girando');
   }
-  if (ultimo && +ultimo === antes) $('estado').textContent += ' · no hay imágenes nuevas';
 }
 $('actualizar').onclick = actualizar;
 $('refrescar').onclick = actualizar;
