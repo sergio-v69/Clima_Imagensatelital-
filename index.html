@@ -587,7 +587,7 @@ function dibujarSello(x, W, d) {
 function dibujarBarra(x, W, H) {
   const e = Math.max(1, W / 640);
   const bx = 0, bw = W, bh = 36 * e, by = H - bh;
-  x.fillStyle = 'rgba(0,0,0,.9)';
+  x.fillStyle = '#000';
   x.fillRect(bx, by, bw, bh);
   const ix = bx + 14 * e, iw = bw - 28 * e, iy = by + 6 * e, ih = 10 * e;
   const g = x.createLinearGradient(ix, 0, ix + iw, 0);
