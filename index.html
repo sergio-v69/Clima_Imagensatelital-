@@ -779,7 +779,7 @@ async function armarGIF(aviso) {
   out.push(0x3B);
   const p0 = v[0].t, p1 = v[v.length - 1].t;
   const s = new Intl.DateTimeFormat('sv-SE', {timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(p1).replace(/\D/g, '');
-  return {blob: new Blob([new Uint8Array(out)], {type: 'image/gif'}), nombre: `topes-goes19-${s.slice(0, 8)}-${s.slice(8, 12)}.gif`, texto: `Topes nubosos GOES-19 (canal 13), ${fHora.format(p0)} a ${fHora.format(p1)} HOA del ${fDia.format(p1)}`, faltan};
+  return {blob: new Blob([new Uint8Array(out)], {type: 'image/gif'}), nombre: `topes-goes19-${s.slice(0, 8)}-${s.slice(8, 12)}.gif`, texto: `Topes nubosos GOES-19 (canal 13), ${fHora.format(p0)} a ${fHora.format(p1)} HOA del ${fDia.format(p1)}\n*Subsecretaría de Asuntos Hídricos - Municipalidad de Resistencia*`, faltan};
 }
 
 const dlg = $('dlgComp');
