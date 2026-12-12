@@ -20,7 +20,7 @@ h1{font-size:21px;line-height:1.1;margin:0;font-weight:650}
 #estado{font-size:13px;color:var(--mute)}
 #visor{container-type:inline-size;position:relative;width:100%;overflow:hidden;border-radius:14px;background:#000;aspect-ratio:5/3;touch-action:manipulation;cursor:pointer}
 .capa{position:absolute;inset:0;overflow:hidden}
-.esc{position:absolute;left:0;top:0}
+.esc{position:absolute;left:0;top:0;transform-origin:0 0}
 .esc img{position:absolute;inset:0;width:100%;height:100%;display:none;user-select:none;-webkit-user-drag:none}
 .esc img.on{display:block}
 #capaRayos.filtro{filter:url(#rayos)}
@@ -216,6 +216,28 @@ const VISTAS = {
   nea: {z: 3.4, cx: 0.475,  cy: 0.30,  ar: '1/1', tam: {n: 1800, a: 3600}},
   res: {z: 6,   cx: RES.x,  cy: RES.y, ar: '1/1', tam: {n: 3600, a: 3600}}
 };
+// Corrección de forma. El sector SSA viene en la vista del satélite (sobre 75,2° O): en el NEA
+// achata el norte-sur un 9 % y tuerce los meridianos unos 11°. Estas matrices afines (orden de
+// CSS matrix: a, b, c, d) dejan el norte arriba y la misma escala en las dos direcciones en el
+// centro de cada vista. Calculadas con la proyección geoestacionaria del GOES-19.
+const FORMA = {nea: [0.9603, 0.0218, 0.1474, 1.0447], res: [0.9482, 0.0245, 0.1653, 1.059]};
+// Encuadre de la vista en un recuadro de vw × vh: tamaño de la imagen (w × h) y matriz de pantalla
+function encuadre(v, nombre, vw, vh) {
+  const [a, b, c, d] = FORMA[nombre] || [1, 0, 0, 1];
+  const det = a * d - b * c, ia = d / det, ib = -b / det, ic = -c / det, id = a / det;
+  const esq = [[-vw / 2, -vh / 2], [vw / 2, -vh / 2], [vw / 2, vh / 2], [-vw / 2, vh / 2]]
+    .map(([qx, qy]) => [ia * qx + ic * qy, ib * qx + id * qy]);
+  const x0 = Math.min(...esq.map(e => e[0])), x1 = Math.max(...esq.map(e => e[0]));
+  const y0 = Math.min(...esq.map(e => e[1])), y1 = Math.max(...esq.map(e => e[1]));
+  let w = vw * v.z;
+  w = Math.max(w, x1 - x0, (y1 - y0) / 0.6);
+  const h = w * 0.6;
+  const px = Math.min(w - x1, Math.max(-x0, v.cx * w)), py = Math.min(h - y1, Math.max(-y0, v.cy * h));
+  const tx = vw / 2 - (a * px + c * py), ty = vh / 2 - (b * px + d * py);
+  const aPantalla = (fx, fy) => [a * fx * w + c * fy * h + tx, b * fx * w + d * fy * h + ty];
+  return {w, h, m: [a, b, c, d, tx, ty], aPantalla};
+}
+
 // Peso típico por imagen en MB (medido en el CDN)
 const MB = {c13: {900: .3, 1800: .92, 3600: 2.8}, glm: {900: .41, 1800: 1.42, 3600: 4.8}};
 const FPS = [0, .7, 1, 1.5, 2, 3, 4, 5, 6, 8, 10];
@@ -394,18 +416,15 @@ function geometria() {
   const v = VISTAS[cfg.vista];
   visor.style.aspectRatio = v.ar;
   const vw = visor.clientWidth, vh = visor.clientHeight;
-  let w = vw * v.z, h = w * 0.6;
-  if (h < vh) { h = vh; w = h / 0.6; }
-  let x = vw / 2 - v.cx * w, y = vh / 2 - v.cy * h;
-  x = Math.min(0, Math.max(vw - w, x));
-  y = Math.min(0, Math.max(vh - h, y));
-  for (const e of [escTopes, escRayos, escMarca]) {
-    e.style.width = w + 'px'; e.style.height = h + 'px';
-    e.style.transform = `translate(${x}px,${y}px)`;
+  const g = encuadre(v, cfg.vista, vw, vh);
+  for (const e of [escTopes, escRayos]) {
+    e.style.width = g.w + 'px'; e.style.height = g.h + 'px';
+    e.style.transform = `matrix(${g.m.join(',')})`;
   }
-  const m = $('marca');
-  m.style.left = (RES.x * 100) + '%';
-  m.style.top = (RES.y * 100) + '%';
+  escMarca.style.width = vw + 'px'; escMarca.style.height = vh + 'px';
+  const [mx, my] = g.aPantalla(RES.x, RES.y), m = $('marca');
+  m.style.left = mx + 'px';
+  m.style.top = my + 'px';
   m.style.display = cfg.marca === 'si' ? '' : 'none';
 }
 
@@ -648,10 +667,7 @@ async function armarGIF(aviso) {
   const vista = VISTAS[cfg.vista];
   const cuad = vista.ar === '1/1';
   const W = cuad ? 640 : 800, H = cuad ? 640 : 480;
-  let w = W * vista.z, h = w * 0.6;
-  if (h < H) { h = H; w = h / 0.6; }
-  let ox = W / 2 - vista.cx * w, oy = H / 2 - vista.cy * h;
-  ox = Math.min(0, Math.max(W - w, ox)); oy = Math.min(0, Math.max(H - h, oy));
+  const g = encuadre(vista, cfg.vista, W, H), w = g.w, h = g.h;
   const conRayos = cfg.rayos !== 'no';
   if (!LUT) { aviso('Preparando colores…'); await espera(); armarLUT(); }
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -679,14 +695,15 @@ async function armarGIF(aviso) {
     if (cfg.rayos !== 'solo' && !im13) { if (i === 0 && !hechos) throw new Error('cors'); faltan++; continue; }
     if (cfg.rayos === 'solo' && !imG) { faltan++; continue; }
     x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
-    x.drawImage(cfg.rayos === 'solo' ? imG : im13, ox, oy, w, h);
+    x.setTransform(...g.m); x.drawImage(cfg.rayos === 'solo' ? imG : im13, 0, 0, w, h); x.resetTransform();
     if (cfg.rayos === 'sobre' && imG) {
-      x2.clearRect(0, 0, W, H); x2.drawImage(imG, ox, oy, w, h);
+      x2.clearRect(0, 0, W, H);
+      x2.setTransform(...g.m); x2.drawImage(imG, 0, 0, w, h); x2.resetTransform();
       const dst = x.getImageData(0, 0, W, H);
       sumarRayos(dst, x2.getImageData(0, 0, W, H), W, H);
       x.putImageData(dst, 0, 0);
     }
-    if (cfg.marca === 'si') dibujarMarca(x, ox + RES.x * w, oy + RES.y * h, W);
+    if (cfg.marca === 'si') dibujarMarca(x, ...g.aPantalla(RES.x, RES.y), W);
     dibujarSello(x, W, c.t);
     dibujarBarra(x, W, H);
     await espera();
