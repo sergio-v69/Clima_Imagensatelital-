@@ -1,5 +1,5 @@
 // Guarda la app para que abra rápido y sin conexión; las imágenes siempre se piden a la red.
-const CACHE = 'topes19-v12';
+const CACHE = 'topes19-v13';
 const APP = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'logo-municipalidad.png', 'trayectoria.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(APP)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));

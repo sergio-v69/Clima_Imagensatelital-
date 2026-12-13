@@ -62,24 +62,65 @@
   // RGBA (ImageData.data) → temperatura en °C, suavizada 3×3
   function campoTemp(data, W, Hh) {
     if (!LUTC) lutColor();
-    const n = W * Hh, T = new Float32Array(n), tipo = new Uint8Array(n), nucleo = new Uint8Array(n), gv = new Uint8Array(n);
+    const n = W * Hh, T = new Float32Array(n), tipo = new Uint8Array(n), nucleo = new Uint8Array(n), gv = new Uint8Array(n), claro = new Uint8Array(n);
     for (let i = 0; i < n; i++) {
       const r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2];
       const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-      if (mx - mn > 40) {               // color: escala saturada
+      if (mx - mn > 40) {        // color: escala saturada
         T[i] = LUTC[(r >> 3) << 10 | (g >> 3) << 5 | b >> 3];
-        if (T[i] < -60) nucleo[i] = 1;
+        if (T[i] < -74) nucleo[i] = 1;  // rojo muy oscuro: limita con la rampa gris fría
       } else {
         const v = (r + g + b) / 3;
         gv[i] = v;
-        if (v > 205) { T[i] = grisFrio(v); nucleo[i] = 1; } // blanco: solo puede ser muy frío
-        else tipo[i] = 1;                                     // gris ambiguo
+        if (v > 205) claro[i] = 1;      // blanco: tope muy frío o línea de límites del mapa
+        else tipo[i] = 1;               // gris ambiguo
       }
     }
-    // un gris es frío solo si tiene cerca (3 px) un núcleo rojo, amarillo o blanco
+    // Las líneas de límites de NOAA son blancas y de 1 o 2 px: solo cuenta como tope frío el blanco
+    // que forma una mancha (apertura 3×3); el resto es línea y toma la temperatura de sus vecinos.
+    const blanco = dilatar(erosionar(claro, W, Hh), W, Hh, 1);
+    for (let i = 0; i < n; i++) if (claro[i]) {
+      if (blanco[i]) { T[i] = grisFrio(gv[i]); nucleo[i] = 1; } else tipo[i] = 2;
+    }
+    // el borde suavizado de la línea (gris mezclado con el color de abajo) también se rellena
+    const linea = new Uint8Array(n);
+    for (let i = 0; i < n; i++) linea[i] = tipo[i] === 2 ? 1 : 0;
+    const franja = dilatar(linea, W, Hh, 1);
+    for (let i = 0; i < n; i++) if (franja[i] && !blanco[i]) { tipo[i] = 2; nucleo[i] = 0; }
+    // un gris es frío solo si tiene cerca (3 px) rojo muy oscuro o blanco: así el halo oscuro
+    // que deja el JPEG en el borde de las manchas de color no pasa por tope frío
     const cerca = dilatar(nucleo, W, Hh, 3);
-    for (let i = 0; i < n; i++) if (tipo[i]) T[i] = cerca[i] ? grisFrio(gv[i]) : grisTibio(gv[i]);
+    for (let i = 0; i < n; i++) if (tipo[i] === 1) T[i] = cerca[i] ? grisFrio(gv[i]) : grisTibio(gv[i]);
+    rellenarLineas(T, tipo, W, Hh);
     return suavizar(T, W, Hh);
+  }
+  function erosionar(m, W, Hh) {
+    const o = new Uint8Array(m.length);
+    for (let y = 1; y < Hh - 1; y++) for (let x = 1; x < W - 1; x++) {
+      let v = 1;
+      for (let dy = -1; dy <= 1 && v; dy++) for (let dx = -1; dx <= 1 && v; dx++) v = m[(y + dy) * W + x + dx];
+      o[y * W + x] = v;
+    }
+    return o;
+  }
+  function rellenarLineas(T, tipo, W, Hh) {
+    for (let vuelta = 0; vuelta < 4; vuelta++) {
+      let quedan = 0;
+      const nuevo = [];
+      for (let i = 0; i < T.length; i++) {
+        if (tipo[i] !== 2) continue;
+        const x = i % W, y = (i - x) / W;
+        let s = 0, c = 0;
+        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+          const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= Hh) continue;
+          const k = yy * W + xx; if (tipo[k] !== 2) { s += T[k]; c++; }
+        }
+        if (c) nuevo.push(i, s / c); else quedan++;
+      }
+      for (let k = 0; k < nuevo.length; k += 2) { T[nuevo[k]] = nuevo[k + 1]; tipo[nuevo[k]] = 0; }
+      if (!quedan) return;
+    }
+    for (let i = 0; i < T.length; i++) if (tipo[i] === 2) T[i] = 0;
   }
   function dilatar(m, W, Hh, r) {
     const a = new Uint8Array(m.length), o = new Uint8Array(m.length);
@@ -123,6 +164,26 @@
     return {lista: lista.filter(c => c.area >= minArea).map(c => Object.assign(c, {cx: c.sx / c.sw, cy: c.sy / c.sw})), et};
   }
 
+  // Un sistema grande (por ejemplo un complejo convectivo) se parte en sus núcleos bajo −65 °C,
+  // para seguir cada uno; si no se parte en al menos dos, se sigue entero.
+  function nucleos(T, W, Hh) {
+    const a = celdas(T, W, Hh, -52), b = celdas(T, W, Hh, -65), hijos = new Map();
+    for (const h of b.lista) {
+      const k = Math.round(h.cy) * W + Math.round(h.cx), p = a.et[k];
+      if (p == null || p < 0) continue;
+      if (!hijos.has(p)) hijos.set(p, []);
+      hijos.get(p).push(h);
+    }
+    const out = [];
+    for (const c of a.lista) {
+      const hs = hijos.get(c.id) || [];
+      if (c.area > 1500 && hs.length >= 2) out.push(...hs.map(h => Object.assign(h, {borde: h.borde || c.borde && tocaBorde(h, W, Hh)})));
+      else out.push(c);
+    }
+    return out;
+  }
+  const tocaBorde = (h, W, Hh) => h.x0 <= 1 || h.y0 <= 1 || h.x1 >= W - 2 || h.y1 >= Hh - 2;
+
   // --- Desplazamiento de una zona entre dos cuadros (suma de diferencias al cuadrado) ---
   const recorte = t => t < -85 ? -85 : t > -30 ? -30 : t;
   function desplazamiento(Tc, Tp, W, Hh, c, D) {
@@ -162,7 +223,7 @@
     if (!actual) return null;
     const {W, H: Hh} = rec;
     const fr = (x, y) => [(rec.x0 + x + 0.5) / rec.IW, (rec.y0 + y + 0.5) / rec.IH];
-    const {lista} = celdas(actual.T, W, Hh);
+    const lista = nucleos(actual.T, W, Hh);
     const kmPx = (() => { const a = fracALatLon(...fr(W / 2, Hh / 2)), b = fracALatLon(...fr(W / 2 + 1, Hh / 2)); return Math.hypot(...kmEN(a, b)); })();
     const resultados = [];
     for (const c of lista) {
@@ -254,5 +315,5 @@
     return {borde: [...izq, ...tapa, ...der.reverse(), ...ini], eje: [[r.lat, r.lon], centro(2)], marcas: [centro(1), centro(2)]};
   }
 
-  G.Tray = {latLonAFrac, fracALatLon, campoTemp, celdas, desplazamiento, analizar, probabilidad, cono, rumbo, kmEN};
+  G.Tray = {nucleos, latLonAFrac, fracALatLon, campoTemp, celdas, desplazamiento, analizar, probabilidad, cono, rumbo, kmEN};
 })(typeof window !== 'undefined' ? window : globalThis);
