@@ -154,7 +154,7 @@ footer .fila{flex-wrap:wrap}
     <p id="trayCab">Analizando las imágenes…</p>
     <p id="trayRes" hidden></p>
     <ul id="trayLista"></ul>
-    <p class="nota">Extrapolación automática y experimental: sigue los topes de nube más fríos (bajo −52 °C) en las imágenes de la última hora y supone que mantienen su rumbo y su velocidad. El cono marca la zona por donde pasaría el núcleo en las próximas 2 horas, con una probabilidad aproximada del 70 %. No es un pronóstico oficial: las tormentas pueden crecer, debilitarse o cambiar de rumbo. Para alertas oficiales consultá al <a href="https://www.smn.gob.ar" target="_blank" rel="noopener">Servicio Meteorológico Nacional</a>.</p>
+    <p class="nota">Extrapolación automática y experimental, al estilo de los métodos de seguimiento por satélite (RDT, ForTraCC): sigue cada sistema de topes fríos (bajo −52 °C) en los 7 cuadros de la última hora, mide su movimiento de dos formas y solo dibuja el cono cuando las dos coinciden y el sistema se mantuvo estable. El cono marca, con un 90 % aproximado, por dónde pasaría el sistema: 1 hora para los medianos y 2 horas para los grandes, y se ensancha con el tiempo. No sabe dónde van a nacer tormentas nuevas ni si una se va a deshacer, y no usa datos de viento. No es un pronóstico oficial. Para alertas oficiales consultá al <a href="https://www.smn.gob.ar" target="_blank" rel="noopener">Servicio Meteorológico Nacional</a>.</p>
   </section>
 
   <div class="ajustes">
@@ -241,7 +241,7 @@ footer .fila{flex-wrap:wrap}
     <p>Imágenes: NOAA/NESDIS/STAR (cdn.star.nesdis.noaa.gov), sector Southern South America, GOES-19 ABI banda 13 cada 10 minutos y GLM densidad de flashes cada 5 minutos. Cada imagen del canal 13 aparece unos 10 a 12 minutos después de la hora del cuadro, y la de rayos unos 25 minutos después, así que los últimos cuadros pueden mostrarse un rato sin rayos. La app revisa si hay una nueva cada 2 minutos.</p>
   </footer>
 </main>
-<script src="trayectoria.js?v=18"></script>
+<script src="trayectoria.js?v=19"></script>
 <script>
 {
 const BASE = 'https://cdn.star.nesdis.noaa.gov/GOES19';
@@ -619,7 +619,7 @@ async function campoDe(t) {
   }
   if (T) {
     camposT.set(k, T);
-    while (camposT.size > 10) camposT.delete(camposT.keys().next().value);
+    while (camposT.size > 16) camposT.delete(camposT.keys().next().value);
   }
   return T;
 }
@@ -630,22 +630,24 @@ async function analizarTray() {
   analizando = true;
   panelTray();
   try {
-    let base = new Date(+ultimo), T0 = await campoDe(base);
-    if (!T0) { base = new Date(+ultimo - PASO); T0 = await campoDe(base); }
+    // Cuadro base: el último publicado (con un reintento). Solo si no carga se usa el anterior, y se avisa.
+    let base = new Date(+ultimo), T0 = await campoDe(base) || await campoDe(base), atrasado = false;
+    if (!T0) { base = new Date(+ultimo - PASO); T0 = await campoDe(base) || await campoDe(base); atrasado = true; }
     if (!T0) { analisis = {error: 'No pude leer las imágenes para el análisis. Probá actualizar en un rato.'}; return; }
+    // Los 6 cuadros anteriores, cada 10 minutos (1 hora de historia), con un reintento cada uno
     const lista = [{min: 0, T: T0}];
-    for (const m of [20, 30, 40, 60]) {
-      const T = await campoDe(new Date(+base - m * 60e3));
+    for (let m = 10; m <= 60; m += 10) {
+      const t = new Date(+base - m * 60e3), T = await campoDe(t) || await campoDe(t);
       if (T) lista.push({min: m, T});
       await espera();
     }
-    if (lista.length < 2) { analisis = {error: 'Faltan imágenes anteriores para medir el movimiento.'}; return; }
+    if (lista.length < 4) { analisis = {error: 'Faltan imágenes de la última hora para medir el movimiento. Probá actualizar en un rato.'}; return; }
     const r = Tray.analizar(lista, REC, REF);
     const celdas = r.celdas.map(c => Object.assign(c, {dist: Math.hypot(...Tray.kmEN([REF.lat, REF.lon], [c.lat, c.lon]))}))
-      .sort((a, b) => ((b.prob || 0) >= 0.05) - ((a.prob || 0) >= 0.05) || a.dist - b.dist)
+      .sort((a, b) => ((b.prob || 0) >= 0.05) - ((a.prob || 0) >= 0.05) || (!b.sinMov) - (!a.sinMov) || a.dist - b.dist)
       .slice(0, LETRAS.length);
     celdas.forEach((c, i) => { c.letra = LETRAS[i]; });
-    analisis = {T0: DEPURAR ? T0 : null, todas: DEPURAR ? r.celdas.length : 0, ciudad: r.ciudad, t: base, desde: new Date(+base - Math.max(...lista.map(c => c.min)) * 60e3), n: lista.length, celdas};
+    analisis = {T0: DEPURAR ? T0 : null, todas: DEPURAR ? r.celdas.length : 0, ciudad: r.ciudad, t: base, atrasado, desde: new Date(+base - Math.max(...lista.map(c => c.min)) * 60e3), n: lista.length, celdas};
   } catch (e) {
     analisis = {error: 'No pude hacer el análisis: ' + e.message};
   } finally {
@@ -665,29 +667,32 @@ function panelTray() {
   ul.replaceChildren(); res.hidden = true;
   if (!analisis) { cab.textContent = 'Analizando las imágenes…'; return; }
   if (analisis.error) { cab.textContent = analisis.error; return; }
-  cab.textContent = `Calculada con el cuadro de las ${fHora.format(analisis.t)} HOA, comparado con los anteriores desde las ${fHora.format(analisis.desde)}.` + (analizando ? ' Actualizando…' : '');
+  cab.textContent = `Calculada con ${analisis.n} cuadros, de las ${fHora.format(analisis.desde)} a las ${fHora.format(analisis.t)} HOA.` + (analisis.atrasado ? ' El último cuadro no cargó, así que se usó el anterior.' : '') + (analizando ? ' Actualizando…' : '');
   const cs = analisis.celdas;
   if (!cs.length) { res.hidden = false; res.textContent = 'No hay núcleos de tormenta con topes bajo −52 °C en la zona del NEA en el último cuadro.'; return; }
   res.hidden = false;
   const ci = analisis.ciudad, min10 = m => Math.max(10, Math.round(m / 10) * 10);
   if (ci && ci.ahora) res.textContent = 'Resistencia: ya hay topes de tormenta (bajo −52 °C) sobre la ciudad o a menos de 10 km' + (ci.vel >= 5 ? `, y la nubosidad se mueve hacia el ${ci.rumbo} a unos ${Math.round(ci.vel / 5) * 5} km/h.` : '.');
-  else if (ci && ci.prob != null && ci.prob >= 0.05) res.textContent = `Resistencia: ${pct(ci.prob)} de probabilidad de que lleguen topes de tormenta en las próximas 2 horas` + (ci.eta != null ? `, en unos ${min10(ci.eta)} minutos.` : '.');
-  else if (ci && ci.prob != null) res.textContent = 'Resistencia: con el movimiento actual, los topes de tormenta no llegan a la ciudad en las próximas 2 horas.';
-  else res.textContent = 'Resistencia: no pude medir el movimiento de las nubes cerca de la ciudad.';
+  else if (ci && ci.prob != null) {
+    const hz = ci.horizonte === 2 ? 'las próximas 2 horas' : 'la próxima hora';
+    res.textContent = ci.prob >= 0.05 ? `Resistencia: ${pct(ci.prob)} de probabilidad de que lleguen topes de tormenta en ${hz}` + (ci.eta != null ? `, en unos ${min10(ci.eta)} minutos.` : '.')
+      : `Resistencia: con el movimiento actual, los topes de tormenta no llegan a la ciudad en ${hz}.`;
+  }
+  else res.textContent = 'Resistencia: ninguna tormenta cercana se movió de forma pareja en la última hora, así que no estimo si llega a la ciudad.';
   for (const c of cs) {
     const li = document.createElement('li'), l = document.createElement('b');
     l.className = 'l'; l.textContent = c.letra; li.append(l);
     let mov;
-    if (c.sinMov) mov = 'no se pudo medir su movimiento';
+    if (c.sinMov) mov = 'sin trayectoria: ' + (c.motivo || 'no se pudo medir su movimiento');
     else if (c.vel < 5) mov = 'casi quieto';
     else mov = `va hacia el ${c.rumbo} a ${Math.round(c.vel / 5) * 5} km/h`;
     li.append(`Núcleo a ${Math.round(c.dist / 10) * 10} km de Resistencia, ${mov}`);
     const s = document.createElement('small');
     const partes = [`tope ${Math.round(c.tmin)} °C`];
-    if (!c.sinMov) partes.push(`confianza ${c.confianza}`);
+    if (!c.sinMov) partes.push(`confianza ${c.confianza}`, `cono a ${c.horizonte === 2 ? '2 h' : '1 h'}`);
     if (c.borde) partes.push('cortado en el borde de la zona analizada');
     if (c.ahora) partes.push('está sobre Resistencia');
-    else if (c.prob != null && c.prob >= 0.05) partes.push(`${pct(c.prob)} de pasar por Resistencia en 2 h`);
+    else if (c.prob != null && c.prob >= 0.05) partes.push(`${pct(c.prob)} de pasar por Resistencia en ${c.horizonte === 2 ? '2 h' : '1 h'}`);
     s.textContent = partes.join(' · ');
     li.append(s);
     ul.append(li);

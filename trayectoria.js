@@ -1,8 +1,14 @@
 // Trayectoria probable de núcleos convectivos (extrapolación experimental, no es pronóstico oficial).
-// Método: se pasa cada imagen del canal 13 a temperatura de brillo con la escala de colores de NOAA/STAR,
-// se buscan los núcleos fríos (topes bajo −52 °C) en el último cuadro y se mide cuánto se movió cada uno
-// comparándolo con los cuadros de 20, 30, 40 y 60 minutos antes (correlación de la zona fría).
-// La velocidad media se extrapola 2 horas y la dispersión entre las mediciones da el ancho del cono.
+// Método (inspirado en RDT de NWC SAF, ForTraCC de Vila et al. 2008 y TITAN):
+// 1. Cada imagen del canal 13 se pasa a temperatura de brillo con la escala de colores de NOAA/STAR.
+// 2. En cada uno de los 7 cuadros de la última hora se marcan los sistemas con topes bajo −52 °C (≥ 1500 km²).
+// 3. Cada sistema del último cuadro se sigue hacia atrás por superposición de áreas; la pista se corta
+//    si se une con otro, se parte o cambia de tamaño de golpe.
+// 4. Su velocidad se mide de dos formas: recta del centro de masa a lo largo de la pista y correlación del
+//    dibujo de los topes contra cada cuadro anterior (mediana). Si no coinciden, no se dibuja trayectoria.
+// 5. El cono (≈ 90 %) se ensancha con el tiempo según el desacuerdo entre las dos medidas; llega a 1 h para
+//    sistemas medianos y a 2 h para los grandes, que duran más (Wilson et al. 1998).
+// Todo es determinista: las mismas imágenes dan siempre el mismo resultado.
 (function (G) {
   'use strict';
   // --- Proyección geoestacionaria del GOES-19 (75,2° O) y recorte del sector SSA de STAR ---
@@ -237,55 +243,110 @@
   const RUMBOS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO'];
   const rumbo = (e, n) => RUMBOS[Math.round(((Math.atan2(e, n) / rad) + 360) % 360 / 22.5) % 16];
 
-  // Analiza los campos de temperatura. campos: [{min, T}] con min = minutos antes del último (0, 20, 30…)
-  // rec: {x0, y0, W, H, IW, IH} recorte en píxeles de la imagen completa (IW × IH)
-  function analizar(campos, rec, ref) {
-    const actual = campos.find(c => c.min === 0);
-    if (!actual) return null;
-    const {W, H: Hh} = rec;
-    const fr = (x, y) => [(rec.x0 + x + 0.5) / rec.IW, (rec.y0 + y + 0.5) / rec.IH];
-    const lista = nucleos(actual.T, W, Hh);
-    const kmPx = (() => { const a = fracALatLon(...fr(W / 2, Hh / 2)), b = fracALatLon(...fr(W / 2 + 1, Hh / 2)); return Math.hypot(...kmEN(a, b)); })();
-    const resultados = [];
-    for (const c of lista) {
-      const p0 = fracALatLon(...fr(c.cx, c.cy));
-      if (!p0) continue;
-      // km por píxel en este punto (este y norte)
-      const pe = fracALatLon(...fr(c.cx + 1, c.cy)), ps = fracALatLon(...fr(c.cx, c.cy + 1));
-      const jx = kmEN(p0, pe), jy = kmEN(p0, ps);
-      const est = [];
-      for (const ant of campos) {
-        if (!ant.min) continue;
-        const D = Math.min(30, Math.ceil(0.5 * ant.min) + 2);
-        const d = desplazamiento(actual.T, ant.T, W, Hh, c, D);
-        if (!d || d.enBorde || d.calidad < 0.2) continue;
-        // la zona estaba en (x + o) hace ant.min minutos: se movió −o
-        const vx = -d.ox / ant.min * 60, vy = -d.oy / ant.min * 60; // px/h
-        est.push({min: ant.min, e: vx * jx[0] + vy * jy[0], n: vx * jx[1] + vy * jy[1], q: d.calidad});
+  // --- Seguimiento de sistemas por solapamiento (como ForTraCC o TITAN) ---
+  // Cada sistema frío (< −52 °C, al menos 80 px ≈ 1500 km²) del último cuadro se busca hacia atrás:
+  // en cada cuadro anterior se elige el sistema que más se superpone con él. La pista se corta si
+  // el solapamiento es chico, si se le une otro sistema grande o si el área salta de golpe
+  // (partición o fusión), porque ahí el centro de masa se mueve sin que la tormenta se mueva.
+  const UMBRAL = -52, MIN_AREA = 80;
+  function objetosDe(T, W, Hh) {
+    const r = celdas(T, W, Hh, UMBRAL, MIN_AREA);
+    const porId = new Map(); r.lista.filter(c => c.area >= MIN_AREA).forEach(c => porId.set(c.id, c));
+    return {porId, et: r.et};
+  }
+  function pistaHaciaAtras(c, obs, ts, W) {
+    const pista = [{t: ts[ts.length - 1], c}];
+    let cur = c, k1 = obs.length - 1, corte = null;
+    for (let k = obs.length - 2; k >= 0; k--) {
+      const etA = obs[k1].et, etB = obs[k].et, cnt = new Map();
+      for (let y = cur.y0; y <= cur.y1; y++) for (let x = cur.x0; x <= cur.x1; x++) {
+        const i = y * W + x; if (etA[i] !== cur.id) continue;
+        const b = etB[i]; if (b >= 0) cnt.set(b, (cnt.get(b) || 0) + 1);
       }
+      const cands = [...cnt].map(([id, n]) => ({o: obs[k].porId.get(id), n})).filter(z => z.o).sort((a, b) => b.n - a.n || a.o.id - b.o.id);
+      if (!cands.length) { corte = 'nuevo'; break; }
+      const best = cands[0];
+      if (best.n / Math.min(best.o.area, cur.area) < 0.3) { corte = 'nuevo'; break; }
+      if (cands.length > 1 && cands[1].o.area > 0.25 * best.o.area && cands[1].n > 0.3 * cands[1].o.area) { corte = 'fusion'; break; }
+      const ra = cur.area / best.o.area;
+      if (ra > 2.2 || ra < 0.45) { corte = 'salto'; break; }
+      pista.push({t: ts[k], c: best.o}); cur = best.o; k1 = k;
+    }
+    return {pista: pista.reverse(), corte};
+  }
+  // Recta por mínimos cuadrados del centro de masa (ponderado por lo frío) contra el tiempo
+  function recta(pista) {
+    const n = pista.length; if (n < 4) return null;
+    const t0 = pista[n - 1].t; let st = 0, sx = 0, sy = 0;
+    for (const p of pista) { st += p.t - t0; sx += p.c.cx; sy += p.c.cy; }
+    const tm = st / n, xm = sx / n, ym = sy / n; let stt = 0, stx = 0, sty = 0;
+    for (const p of pista) { const d = p.t - t0 - tm; stt += d * d; stx += d * (p.c.cx - xm); sty += d * (p.c.cy - ym); }
+    const vx = stx / stt, vy = sty / stt; let rss = 0;
+    for (const p of pista) { const d = p.t - t0 - tm; rss += (p.c.cx - xm - vx * d) ** 2 + (p.c.cy - ym - vy * d) ** 2; }
+    return {vx, vy, err: Math.sqrt(rss / (n - 2) / 2 / stt)}; // px/min
+  }
+
+  // Analiza los campos de temperatura. campos: [{min, T}] con min = minutos antes del último (0, 10, 20… 60)
+  // rec: {x0, y0, W, H, IW, IH} recorte en píxeles de la imagen completa (IW × IH)
+  // Todo es determinista: las mismas imágenes dan siempre el mismo resultado.
+  function analizar(campos, rec, ref) {
+    const fr = campos.slice().sort((a, b) => b.min - a.min); // del más viejo al último
+    if (!fr.length || fr[fr.length - 1].min !== 0) return null;
+    const actual = fr[fr.length - 1];
+    const {W, H: Hh} = rec;
+    const fr2 = (x, y) => [(rec.x0 + x + 0.5) / rec.IW, (rec.y0 + y + 0.5) / rec.IH];
+    const kmPx = (() => { const a = fracALatLon(...fr2(W / 2, Hh / 2)), b = fracALatLon(...fr2(W / 2 + 1, Hh / 2)); return Math.hypot(...kmEN(a, b)); })();
+    const obs = fr.map(f => objetosDe(f.T, W, Hh)), ts = fr.map(f => -f.min);
+    const resultados = [];
+    for (const c of [...obs[obs.length - 1].porId.values()].sort((a, b) => a.id - b.id)) {
+      if (c.tmin > -60) continue; // sin topes realmente fríos no es una tormenta para seguir
+      const p0 = fracALatLon(...fr2(c.cx, c.cy)); if (!p0) continue;
+      const jx = kmEN(p0, fracALatLon(...fr2(c.cx + 1, c.cy))), jy = kmEN(p0, fracALatLon(...fr2(c.cx, c.cy + 1)));
+      const aKmh = (vx, vy) => [(vx * jx[0] + vy * jy[0]) * 60, (vx * jx[1] + vy * jy[1]) * 60];
+      const {pista, corte} = pistaHaciaAtras(c, obs, ts, W);
       const radio = Math.sqrt(c.area / Math.PI) * kmPx;
-      const r = {id: c.id, lat: p0[0], lon: p0[1], frac: fr(c.cx, c.cy), tmin: c.tmin, area: c.area * kmPx * kmPx, radio, borde: c.borde, n: est.length};
-      if (!est.length) { r.sinMov = true; resultados.push(r); continue; }
-      let sw = 0, e = 0, nn = 0;
-      for (const s of est) { const w = s.q * s.min; sw += w; e += s.e * w; nn += s.n * w; }
-      e /= sw; nn /= sw;
-      let va = 0; for (const s of est) va += s.q * s.min * ((s.e - e) ** 2 + (s.n - nn) ** 2);
-      const disp = est.length > 1 ? Math.sqrt(va / sw / 2) : 0.4 * Math.hypot(e, nn) + 6;
-      const vel = Math.hypot(e, nn);
-      const sig = Math.sqrt(disp * disp + (0.15 * vel) ** 2 + 16); // km/h, con un piso
-      const q = est.reduce((a, s) => a + s.q, 0) / est.length;
-      const rel = disp / Math.max(vel, 10);
-      Object.assign(r, {ve: e, vn: nn, vel, sig, rumbo: rumbo(e, nn), calidad: q,
-        confianza: est.length >= 3 && rel < 0.3 && q > 0.45 ? 'alta' : (rel < 0.6 && q > 0.3 ? 'media' : 'baja')});
-      if (ref) Object.assign(r, probabilidad(r, ref));
+      const r = {id: c.id, lat: p0[0], lon: p0[1], frac: fr2(c.cx, c.cy), tmin: c.tmin, area: c.area * kmPx * kmPx, radio, borde: c.borde,
+        n: pista.length, minutos: pista[pista.length - 1].t - pista[0].t};
+      // 1) movimiento del centro de masa a lo largo de la pista
+      const rc = recta(pista);
+      // 2) movimiento del dibujo de los topes (correlación) contra cada cuadro anterior
+      const est = [];
+      for (let k = 0; k < fr.length - 1; k++) {
+        const lag = fr[k].min; if (lag < 10) continue;
+        const d = desplazamiento(actual.T, fr[k].T, W, Hh, c, Math.min(30, Math.ceil(0.5 * lag) + 2));
+        if (!d || d.enBorde || d.calidad < 0.2) continue;
+        est.push({vx: -d.ox / lag, vy: -d.oy / lag});
+      }
+      const med = a => { const b = a.slice().sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
+      const cv = est.length >= 2 ? {vx: med(est.map(e => e.vx)), vy: med(est.map(e => e.vy))} : null;
+      if (!rc || !cv) {
+        Object.assign(r, {sinMov: true, motivo: pista.length < 4 ? (corte === 'nuevo' ? 'es nuevo, tiene menos de 30 min de historia' : 'se unió con otro o se partió hace poco') : 'no se pudo medir su movimiento'});
+        resultados.push(r); continue;
+      }
+      const [ce, cn] = aKmh(rc.vx, rc.vy), [pe, pn] = aKmh(cv.vx, cv.vy);
+      const ve = (ce + pe) / 2, vn = (cn + pn) / 2, vel = Math.hypot(ve, vn);
+      const dif = Math.hypot(ce - pe, cn - pn);
+      const disp = Math.sqrt(est.reduce((s, e) => { const [a, b] = aKmh(e.vx, e.vy); return s + (a - pe) ** 2 + (b - pn) ** 2; }, 0) / est.length);
+      const k3 = pista.length >= 4 ? pista[pista.length - 1].c.area / pista[pista.length - 4].c.area : 1; // crecimiento en 30 min
+      let confianza = 'baja', motivo = '';
+      if (vel > 100) motivo = 'la velocidad medida no es creíble';
+      else if (dif > Math.max(20, 0.5 * vel) || disp > 30) motivo = 'se está deformando (crece o se deshace de un lado)';
+      else if (pista.length >= 5 && dif <= Math.max(12, 0.3 * vel) && disp <= 20 && k3 > 0.6 && k3 < 1.6 && !c.borde) confianza = 'alta';
+      else confianza = 'media';
+      const sig = Math.max(dif / 2, disp / 2, 0.25 * vel, 6) * (confianza === 'media' ? 1.3 : 1); // km/h
+      Object.assign(r, {ve, vn, vel, sig, rumbo: rumbo(ve, vn), confianza, dif, disp, crec: k3,
+        horizonte: c.area * kmPx * kmPx >= 20000 ? 2 : 1});
+      if (confianza === 'baja') Object.assign(r, {sinMov: true, motivo});
+      else if (ref) Object.assign(r, probabilidad(r, ref));
       resultados.push(r);
     }
     return {celdas: resultados, kmPx, ciudad: ref ? llegada(actual.T, rec, ref, resultados) : null};
   }
 
   // ¿Llegan topes fríos a la ciudad? Se mueve todo el campo del último cuadro con la velocidad de los
-  // núcleos cercanos (con su incertidumbre) y se mira, aguas arriba de la ciudad, si hay topes bajo el umbral.
-  function llegada(T, rec, ref, cs, umbral = -52) {
+  // sistemas cercanos que se pudieron seguir bien (con su incertidumbre) y se mira, aguas arriba de la ciudad,
+  // si hay topes bajo el umbral. Muestras fijas: el resultado no cambia de una vez a otra.
+  function llegada(T, rec, ref, cs, umbral = UMBRAL) {
     const {W, H: Hh} = rec;
     const f = latLonAFrac(ref.lat, ref.lon); if (!f) return null;
     const px = f[0] * rec.IW - rec.x0 - 0.5, py = f[1] * rec.IH - rec.y0 - 0.5;
@@ -305,85 +366,92 @@
       return false;
     };
     const ahora = !!frio(px, py);
-    // velocidad: núcleos con movimiento medido, pesados por tamaño, calidad y cercanía a la ciudad
+    // solo sistemas seguidos con confianza media o alta, pesados por tamaño y cercanía a la ciudad
+    const pool = cs.filter(c => !c.sinMov)
+      .map(c => ({c, d: Math.hypot(...kmEN([ref.lat, ref.lon], [c.lat, c.lon]))})).filter(z => z.d < 600);
+    if (!pool.length) return {ahora, prob: null, eta: null, horizonte: 0};
     let sw = 0, e = 0, n = 0;
-    const usados = cs.filter(c => !c.sinMov && c.confianza !== 'baja');
-    const pool = usados.length ? usados : cs.filter(c => !c.sinMov);
-    if (!pool.length) return {ahora, prob: ahora ? 1 : null, eta: ahora ? 0 : null};
-    const pesos = pool.map(c => { const d = Math.hypot(...kmEN([ref.lat, ref.lon], [c.lat, c.lon])); return c.calidad * Math.sqrt(c.area) / (1 + (d / 150) ** 2); });
-    pool.forEach((c, i) => { sw += pesos[i]; e += c.ve * pesos[i]; n += c.vn * pesos[i]; });
+    const pesos = pool.map(({c, d}) => (c.confianza === 'alta' ? 1 : 0.6) * Math.sqrt(c.area) / (1 + (d / 150) ** 2));
+    pool.forEach(({c}, i) => { sw += pesos[i]; e += c.ve * pesos[i]; n += c.vn * pesos[i]; });
     e /= sw; n /= sw;
     let va = 0, s2 = 0;
-    pool.forEach((c, i) => { va += pesos[i] * ((c.ve - e) ** 2 + (c.vn - n) ** 2) / 2; s2 += pesos[i] * c.sig * c.sig; });
+    pool.forEach(({c}, i) => { va += pesos[i] * ((c.ve - e) ** 2 + (c.vn - n) ** 2) / 2; s2 += pesos[i] * c.sig * c.sig; });
     const sig = Math.sqrt(va / sw + s2 / sw);
-    let semilla = 777; const azar = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
-    const gauss = () => Math.sqrt(-2 * Math.log(azar() + 1e-12)) * Math.cos(2 * Math.PI * azar());
-    const N = 300, etas = []; let si = 0, fuera = 0;
-    for (let k = 0; k < N; k++) {
-      const ve = e + sig * gauss(), vn = n + sig * gauss();
-      for (let t = 5; t <= 120; t += 5) {
+    // horizonte: 2 h si lo domina un sistema grande; si no, 1 h (las tormentas chicas duran poco)
+    const grande = pool.reduce((a, {c}, i) => a + (c.horizonte === 2 ? pesos[i] : 0), 0) / sw > 0.5;
+    const hz = grande ? 120 : 60;
+    // muestras fijas de velocidad sobre una grilla (cuadratura determinista de una normal)
+    const muestras = [];
+    for (let i = 0; i < 13; i++) for (let j = 0; j < 13; j++) {
+      const a = -2.5 + 5 * i / 12, b = -2.5 + 5 * j / 12; muestras.push([a, b, Math.exp(-(a * a + b * b) / 2)]);
+    }
+    let pt = 0, si = 0; const etas = [];
+    for (const [a, b, w] of muestras) {
+      pt += w;
+      const ve = e + sig * a, vn = n + sig * b;
+      for (let t = 5; t <= hz; t += 5) {
         const [dx, dy] = aPx(ve * t / 60, vn * t / 60), v = frio(px - dx, py - dy);
-        if (v === null) { fuera++; break; }
-        if (v) { si++; etas.push(t); break; }
+        if (v === null) break;
+        if (v) { si += w; etas.push([t, w]); break; }
       }
     }
-    etas.sort((a, b) => a - b);
-    return {ahora, prob: si / N, eta: etas.length ? etas[etas.length >> 1] : null, fuera: fuera / N,
-      ve: e, vn: n, vel: Math.hypot(e, n), rumbo: rumbo(e, n), sig};
+    etas.sort((a, b) => a[0] - b[0]);
+    let acc = 0, eta = null; for (const [t, w] of etas) { acc += w; if (acc >= si / 2) { eta = t; break; } }
+    return {ahora, prob: si / pt, eta, ve: e, vn: n, vel: Math.hypot(e, n), rumbo: rumbo(e, n), sig, horizonte: hz / 60};
   }
 
-  // Probabilidad de que el núcleo pase sobre un punto en las próximas 2 h (si se mantiene), por Monte Carlo
+  // Probabilidad de que el sistema pase sobre un punto dentro de su horizonte (1 o 2 h), con muestras fijas
   function probabilidad(r, ref) {
     const radio = Math.max(15, Math.min(r.radio * 0.7, 60));
     const [rx, ry] = kmEN([r.lat, r.lon], [ref.lat, ref.lon]);
     if (Math.hypot(rx, ry) <= radio) return {prob: 1, ahora: true, eta: 0};
-    let si = 0; const etas = [];
-    let semilla = 12345; const azar = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
-    const gauss = () => Math.sqrt(-2 * Math.log(azar() + 1e-12)) * Math.cos(2 * Math.PI * azar());
-    const N = 600;
-    for (let k = 0; k < N; k++) {
-      const ve = r.ve + r.sig * gauss(), vn = r.vn + r.sig * gauss(), v2 = ve * ve + vn * vn;
-      const t = v2 > 0 ? Math.max(0, Math.min(2, (rx * ve + ry * vn) / v2)) : 0;
-      const dx = rx - ve * t, dy = ry - vn * t;
-      if (Math.hypot(dx, dy) <= radio) {
-        si++;
-        // momento en que entra al radio
-        const b = rx * ve + ry * vn, c = rx * rx + ry * ry - radio * radio, disc = b * b - v2 * c;
-        etas.push(disc > 0 ? (b - Math.sqrt(disc)) / v2 : t);
+    const hz = r.horizonte || 1, N = 41; let si = 0, tot = 0; const etas = [];
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+      const a = -3 + 6 * i / (N - 1), b = -3 + 6 * j / (N - 1), w = Math.exp(-(a * a + b * b) / 2); tot += w;
+      const ve = r.ve + r.sig * a, vn = r.vn + r.sig * b, v2 = ve * ve + vn * vn;
+      const t = v2 > 0 ? Math.max(0, Math.min(hz, (rx * ve + ry * vn) / v2)) : 0;
+      if (Math.hypot(rx - ve * t, ry - vn * t) <= radio) {
+        si += w;
+        const bb = rx * ve + ry * vn, c = rx * rx + ry * ry - radio * radio, disc = bb * bb - v2 * c;
+        etas.push([disc > 0 ? (bb - Math.sqrt(disc)) / v2 : t, w]);
       }
     }
-    etas.sort((a, b) => a - b);
-    return {prob: si / N, ahora: false, eta: etas.length ? etas[etas.length >> 1] * 60 : null};
+    etas.sort((a, b) => a[0] - b[0]);
+    let acc = 0, eta = null; for (const [t, w] of etas) { acc += w; if (acc >= si / 2) { eta = t * 60; break; } }
+    return {prob: si / tot, ahora: false, eta};
   }
 
-  // Contorno del cono (lat, lon) de 0 a 2 h: el ancho crece con la incertidumbre de la velocidad
+  // Contorno del cono (lat, lon) hasta el horizonte (1 o 2 h). Medio ancho = 1,65 σ (≈ 90 %), con
+  // σ(t)² = (8 km)² + (σv · t)²: la incertidumbre crece con el tiempo de anticipación.
   function cono(r) {
-    const w0 = Math.min(0.5 * r.radio, 30) + 5;
-    const ancho = t => w0 + r.sig * t;
+    const hz = r.horizonte || 1;
+    const w0 = Math.min(0.4 * r.radio, 25);
+    const ancho = t => w0 + 1.65 * Math.sqrt(64 + (r.sig * t) ** 2);
     const pts = [];
     if (r.vel < 5) { // casi quieto: un círculo
-      for (let a = 0; a < 360; a += 15) pts.push(mover([r.lat, r.lon], ancho(2) * Math.sin(a * rad), ancho(2) * Math.cos(a * rad)));
+      for (let a = 0; a < 360; a += 15) pts.push(mover([r.lat, r.lon], ancho(hz) * Math.sin(a * rad), ancho(hz) * Math.cos(a * rad)));
       return {borde: pts, eje: [[r.lat, r.lon]], marcas: []};
     }
     const ue = r.ve / r.vel, un = r.vn / r.vel, ne = -un, nn = ue; // dirección y normal (izquierda)
     const centro = t => mover([r.lat, r.lon], r.ve * t, r.vn * t);
-    const izq = [], der = [];
-    for (let k = 0; k <= 12; k++) {
+    const izq = [], der = [], pasos = 6 * hz;
+    for (let k = 0; k <= pasos; k++) {
       const t = k / 6, c = centro(t), w = ancho(t);
       izq.push(mover(c, ne * w, nn * w)); der.push(mover(c, -ne * w, -nn * w));
     }
-    const fin = centro(2), wf = ancho(2), tapa = [];
+    const fin = centro(hz), wf = ancho(hz), tapa = [];
     for (let a = 10; a < 180; a += 10) {
       const ang = a * rad, ce = Math.cos(ang), se = Math.sin(ang);
       tapa.push(mover(fin, (ne * ce + ue * se) * wf, (nn * ce + un * se) * wf));
     }
-    const ini = [];
+    const ini = [], w00 = ancho(0);
     for (let a = 10; a < 180; a += 10) {
       const ang = a * rad, ce = Math.cos(ang), se = Math.sin(ang);
-      ini.push(mover([r.lat, r.lon], (-ne * ce - ue * se) * w0, (-nn * ce - un * se) * w0));
+      ini.push(mover([r.lat, r.lon], (-ne * ce - ue * se) * w00, (-nn * ce - un * se) * w00));
     }
-    return {borde: [...izq, ...tapa, ...der.reverse(), ...ini], eje: [[r.lat, r.lon], centro(2)], marcas: [centro(1), centro(2)]};
+    const marcas = hz === 2 ? [centro(1), centro(2)] : [centro(1)];
+    return {borde: [...izq, ...tapa, ...der.reverse(), ...ini], eje: [[r.lat, r.lon], centro(hz)], marcas};
   }
 
-  G.Tray = {nucleos, latLonAFrac, fracALatLon, campoTemp, celdas, desplazamiento, analizar, probabilidad, cono, rumbo, kmEN};
+  G.Tray = {seguir: pistaHaciaAtras, recta, nucleos, latLonAFrac, fracALatLon, campoTemp, celdas, desplazamiento, analizar, probabilidad, cono, rumbo, kmEN};
 })(typeof window !== 'undefined' ? window : globalThis);
