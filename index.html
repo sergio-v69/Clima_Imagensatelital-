@@ -637,7 +637,7 @@ async function analizarTray() {
       .sort((a, b) => ((b.prob || 0) >= 0.05) - ((a.prob || 0) >= 0.05) || a.dist - b.dist)
       .slice(0, LETRAS.length);
     celdas.forEach((c, i) => { c.letra = LETRAS[i]; });
-    analisis = {T0: DEPURAR ? T0 : null, todas: DEPURAR ? r.celdas.length : 0, t: base, desde: new Date(+base - Math.max(...lista.map(c => c.min)) * 60e3), n: lista.length, celdas};
+    analisis = {T0: DEPURAR ? T0 : null, todas: DEPURAR ? r.celdas.length : 0, ciudad: r.ciudad, t: base, desde: new Date(+base - Math.max(...lista.map(c => c.min)) * 60e3), n: lista.length, celdas};
   } catch (e) {
     analisis = {error: 'No pude hacer el análisis: ' + e.message};
   } finally {
@@ -660,11 +660,12 @@ function panelTray() {
   cab.textContent = `Calculada con el cuadro de las ${fHora.format(analisis.t)} HOA, comparado con los anteriores desde las ${fHora.format(analisis.desde)}.` + (analizando ? ' Actualizando…' : '');
   const cs = analisis.celdas;
   if (!cs.length) { res.hidden = false; res.textContent = 'No hay núcleos de tormenta con topes bajo −52 °C en la zona del NEA en el último cuadro.'; return; }
-  const ahora = cs.find(c => c.ahora), mej = cs.filter(c => c.prob != null && !c.ahora).sort((a, b) => b.prob - a.prob)[0];
   res.hidden = false;
-  if (ahora) res.textContent = `Resistencia: el núcleo ${ahora.letra} está encima ahora.`;
-  else if (mej && mej.prob >= 0.05) res.textContent = `Resistencia: ${pct(mej.prob)} de probabilidad de que pase el núcleo ${mej.letra} en las próximas 2 horas` + (mej.eta != null ? `, en unos ${Math.max(10, Math.round(mej.eta / 10) * 10)} minutos.` : '.');
-  else res.textContent = 'Resistencia: ningún núcleo frío apunta hacia la ciudad en las próximas 2 horas (si mantienen su movimiento).';
+  const ci = analisis.ciudad, min10 = m => Math.max(10, Math.round(m / 10) * 10);
+  if (ci && ci.ahora) res.textContent = 'Resistencia: ya hay topes de tormenta (bajo −52 °C) sobre la ciudad o a menos de 10 km' + (ci.vel >= 5 ? `, y la nubosidad se mueve hacia el ${ci.rumbo} a unos ${Math.round(ci.vel / 5) * 5} km/h.` : '.');
+  else if (ci && ci.prob != null && ci.prob >= 0.05) res.textContent = `Resistencia: ${pct(ci.prob)} de probabilidad de que lleguen topes de tormenta en las próximas 2 horas` + (ci.eta != null ? `, en unos ${min10(ci.eta)} minutos.` : '.');
+  else if (ci && ci.prob != null) res.textContent = 'Resistencia: con el movimiento actual, los topes de tormenta no llegan a la ciudad en las próximas 2 horas.';
+  else res.textContent = 'Resistencia: no pude medir el movimiento de las nubes cerca de la ciudad.';
   for (const c of cs) {
     const li = document.createElement('li'), l = document.createElement('b');
     l.className = 'l'; l.textContent = c.letra; li.append(l);

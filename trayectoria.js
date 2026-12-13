@@ -161,7 +161,8 @@
       }
       lista.push(c);
     }
-    return {lista: lista.filter(c => c.area >= minArea).map(c => Object.assign(c, {cx: c.sx / c.sw, cy: c.sy / c.sw})), et};
+    // descarta motas: menos de 60 px solo cuentan si son muy frías
+    return {lista: lista.filter(c => c.area >= 60 || c.area >= minArea && c.tmin < -70).map(c => Object.assign(c, {cx: c.sx / c.sw, cy: c.sy / c.sw})), et};
   }
 
   // Un sistema grande (por ejemplo un complejo convectivo) se parte en sus núcleos bajo −65 °C,
@@ -259,7 +260,56 @@
       if (ref) Object.assign(r, probabilidad(r, ref));
       resultados.push(r);
     }
-    return {celdas: resultados, kmPx};
+    return {celdas: resultados, kmPx, ciudad: ref ? llegada(actual.T, rec, ref, resultados) : null};
+  }
+
+  // ¿Llegan topes fríos a la ciudad? Se mueve todo el campo del último cuadro con la velocidad de los
+  // núcleos cercanos (con su incertidumbre) y se mira, aguas arriba de la ciudad, si hay topes bajo el umbral.
+  function llegada(T, rec, ref, cs, umbral = -52) {
+    const {W, H: Hh} = rec;
+    const f = latLonAFrac(ref.lat, ref.lon); if (!f) return null;
+    const px = f[0] * rec.IW - rec.x0 - 0.5, py = f[1] * rec.IH - rec.y0 - 0.5;
+    const fr = (x, y) => [(rec.x0 + x + 0.5) / rec.IW, (rec.y0 + y + 0.5) / rec.IH];
+    const p0 = fracALatLon(...fr(px, py)), jx = kmEN(p0, fracALatLon(...fr(px + 1, py))), jy = kmEN(p0, fracALatLon(...fr(px, py + 1)));
+    const det = jx[0] * jy[1] - jy[0] * jx[1];
+    const aPx = (e, n) => [(e * jy[1] - n * jy[0]) / det, (n * jx[0] - e * jx[1]) / det];
+    const rPx = Math.max(1, Math.round(10 / Math.hypot(...jx)));
+    const frio = (x, y) => { // algún píxel bajo el umbral a menos de 10 km; null si cae fuera de la zona
+      const cx = Math.round(x), cy = Math.round(y);
+      if (cx < 0 || cy < 0 || cx >= W || cy >= Hh) return null;
+      for (let dy = -rPx; dy <= rPx; dy++) for (let dx = -rPx; dx <= rPx; dx++) {
+        if (dx * dx + dy * dy > rPx * rPx) continue;
+        const xx = cx + dx, yy = cy + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= Hh) continue;
+        if (T[yy * W + xx] <= umbral) return true;
+      }
+      return false;
+    };
+    const ahora = !!frio(px, py);
+    // velocidad: núcleos con movimiento medido, pesados por tamaño, calidad y cercanía a la ciudad
+    let sw = 0, e = 0, n = 0;
+    const usados = cs.filter(c => !c.sinMov && c.confianza !== 'baja');
+    const pool = usados.length ? usados : cs.filter(c => !c.sinMov);
+    if (!pool.length) return {ahora, prob: ahora ? 1 : null, eta: ahora ? 0 : null};
+    const pesos = pool.map(c => { const d = Math.hypot(...kmEN([ref.lat, ref.lon], [c.lat, c.lon])); return c.calidad * Math.sqrt(c.area) / (1 + (d / 150) ** 2); });
+    pool.forEach((c, i) => { sw += pesos[i]; e += c.ve * pesos[i]; n += c.vn * pesos[i]; });
+    e /= sw; n /= sw;
+    let va = 0, s2 = 0;
+    pool.forEach((c, i) => { va += pesos[i] * ((c.ve - e) ** 2 + (c.vn - n) ** 2) / 2; s2 += pesos[i] * c.sig * c.sig; });
+    const sig = Math.sqrt(va / sw + s2 / sw);
+    let semilla = 777; const azar = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
+    const gauss = () => Math.sqrt(-2 * Math.log(azar() + 1e-12)) * Math.cos(2 * Math.PI * azar());
+    const N = 300, etas = []; let si = 0, fuera = 0;
+    for (let k = 0; k < N; k++) {
+      const ve = e + sig * gauss(), vn = n + sig * gauss();
+      for (let t = 5; t <= 120; t += 5) {
+        const [dx, dy] = aPx(ve * t / 60, vn * t / 60), v = frio(px - dx, py - dy);
+        if (v === null) { fuera++; break; }
+        if (v) { si++; etas.push(t); break; }
+      }
+    }
+    etas.sort((a, b) => a - b);
+    return {ahora, prob: si / N, eta: etas.length ? etas[etas.length >> 1] : null, fuera: fuera / N,
+      ve: e, vn: n, vel: Math.hypot(e, n), rumbo: rumbo(e, n), sig};
   }
 
   // Probabilidad de que el núcleo pase sobre un punto en las próximas 2 h (si se mantiene), por Monte Carlo
