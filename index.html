@@ -593,6 +593,7 @@ const REC = {x0: 675, y0: 167, W: 360, H: 357, IW: 1800, IH: 1080};
 const REF = {lat: -27.4606, lon: -58.9839}; // Resistencia
 const LETRAS = 'ABCDEF';
 const camposT = new Map();
+const DEPURAR = new URLSearchParams(location.search).has('depurar');
 let analisis = null, analizando = false, pendiente = false, geoActual = null;
 
 async function campoDe(t) {
@@ -636,7 +637,7 @@ async function analizarTray() {
       .sort((a, b) => ((b.prob || 0) >= 0.05) - ((a.prob || 0) >= 0.05) || a.dist - b.dist)
       .slice(0, LETRAS.length);
     celdas.forEach((c, i) => { c.letra = LETRAS[i]; });
-    analisis = {t: base, desde: new Date(+base - Math.max(...lista.map(c => c.min)) * 60e3), n: lista.length, celdas};
+    analisis = {T0: DEPURAR ? T0 : null, todas: DEPURAR ? r.celdas.length : 0, t: base, desde: new Date(+base - Math.max(...lista.map(c => c.min)) * 60e3), n: lista.length, celdas};
   } catch (e) {
     analisis = {error: 'No pude hacer el análisis: ' + e.message};
   } finally {
@@ -733,8 +734,25 @@ function dibujarTray() {
   const x = cv.getContext('2d');
   x.setTransform(dpr, 0, 0, dpr, 0, 0);
   x.clearRect(0, 0, vw, vh);
+  if (DEPURAR && analisis && analisis.T0) mascaraDepurar(x, g.aPantalla, dpr);
   if (cfg.tray === 'si') trazarTray(x, g.aPantalla, 1);
   $('trayRotulo').hidden = !(cfg.tray === 'si' && analisis && analisis.celdas && analisis.celdas.length);
+}
+// Solo con ?depurar en el link: pinta lo que el análisis leyó como tope bajo −52 °C (magenta) y bajo −65 °C (celeste)
+function mascaraDepurar(x, aP, dpr) {
+  const {W, H} = REC, T = analisis.T0, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const c = cv.getContext('2d'), im = c.createImageData(W, H);
+  for (let i = 0; i < W * H; i++) {
+    const t = T[i]; if (t > -52) continue;
+    const k = i * 4; if (t < -65) { im.data[k + 1] = 255; im.data[k + 2] = 255; } else { im.data[k] = 255; im.data[k + 2] = 255; }
+    im.data[k + 3] = 140;
+  }
+  c.putImageData(im, 0, 0);
+  const P = (u, v) => aP((REC.x0 + u) / REC.IW, (REC.y0 + v) / REC.IH), o = P(0, 0), a = P(1, 0), b = P(0, 1);
+  x.save();
+  x.setTransform(dpr * (a[0] - o[0]), dpr * (a[1] - o[1]), dpr * (b[0] - o[0]), dpr * (b[1] - o[1]), dpr * o[0], dpr * o[1]);
+  x.imageSmoothingEnabled = false; x.drawImage(cv, 0, 0);
+  x.restore();
 }
 // Rótulo en el GIF, abajo a la izquierda sobre la barra
 function dibujarRotulo(x, W, H) {
