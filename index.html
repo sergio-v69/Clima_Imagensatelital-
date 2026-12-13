@@ -76,6 +76,19 @@ dialog h2{font-size:17px;margin:0 0 8px}
 .compBot[hidden]{display:none}
 .compBot a{display:grid;place-items:center;min-height:44px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;padding:0 12px}
 #compEnviar{background:var(--acc);border-color:var(--acc);color:#1b0d00;font-weight:600}
+#capaTray{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#trayRotulo{position:absolute;left:8px;bottom:calc(100% + 6px);max-width:calc(100% - 26cqw - 34px);padding:3px 7px;border-radius:6px;background:#000c;color:#fff;font-size:clamp(10px,2cqw,13px);line-height:1.25}
+#trayRotulo[hidden]{display:none}
+#panelTray{margin-top:12px}
+#panelTray[hidden]{display:none}
+#trayCab{font-size:13px;color:var(--mute);margin:4px 0 0}
+#trayRes{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#0b1f33;font-size:14.5px}
+#trayLista{list-style:none;margin:8px 0 0;padding:0}
+#trayLista li{margin:6px 0;padding-left:30px;position:relative}
+#trayLista li b.l{position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center;font-size:13px}
+#trayLista small{display:block;color:var(--mute);font-size:13px}
+#panelTray .nota{font-size:12.5px;color:var(--mute)}
+#panelTray .nota a{color:var(--ink)}
 footer{margin-top:14px;font-size:13px;color:var(--mute)}
 footer a{color:var(--ink)}
 footer .fila{flex-wrap:wrap}
@@ -110,10 +123,12 @@ footer .fila{flex-wrap:wrap}
   <div id="visor" role="img" aria-label="Loop animado de imagen satelital">
     <div class="capa" id="capaTopes"><div class="esc" id="escTopes"></div></div>
     <div class="capa" id="capaRayos"><div class="esc" id="escRayos"></div></div>
+    <canvas id="capaTray" aria-hidden="true"></canvas>
     <div class="capa"><div class="esc" id="escMarca"><div id="marca"><i></i><b>Resistencia</b></div></div></div>
     <div id="sello" hidden><b id="selloHora">–</b><span id="selloFecha"></span></div>
     <div id="barraT" aria-hidden="true">
       <img id="logoMuni" src="logo-municipalidad.png" alt="" width="354" height="173">
+      <div id="trayRotulo" hidden>Trayectoria: extrapolación experimental, no es pronóstico oficial</div>
       <div class="bt"></div>
       <div class="bm"><span style="left:7%">−100</span><span style="left:21.1%">−80</span><span style="left:35.2%">−60</span><span style="left:49.3%">−40</span><span style="left:71.8%">−20</span><span style="left:100%">0 °C</span></div>
     </div>
@@ -131,6 +146,14 @@ footer .fila{flex-wrap:wrap}
     <button id="compartir" aria-label="Compartir animación" title="Compartir animación"><svg viewBox="0 0 24 24"><path d="M18 16.1c-.8 0-1.4.3-2 .8l-7.1-4.2c.1-.2.1-.5.1-.7s0-.5-.1-.7l7-4.1c.5.5 1.2.8 2 .8 1.7 0 3-1.3 3-3s-1.3-3-3-3-3 1.3-3 3c0 .2 0 .5.1.7L8 9.8C7.5 9.3 6.8 9 6 9c-1.7 0-3 1.3-3 3s1.3 3 3 3c.8 0 1.5-.3 2-.8l7.1 4.2c-.1.2-.1.4-.1.6 0 1.6 1.3 2.9 2.9 2.9s2.9-1.3 2.9-2.9-1.2-2.9-2.8-2.9z"/></svg></button>
     <input type="range" id="linea" min="0" max="0" value="0" aria-label="Elegir cuadro">
   </div>
+
+  <section id="panelTray" class="leyenda" hidden aria-live="polite">
+    <strong>Trayectoria probable de las tormentas (experimental)</strong>
+    <p id="trayCab">Analizando las imágenes…</p>
+    <p id="trayRes" hidden></p>
+    <ul id="trayLista"></ul>
+    <p class="nota">Extrapolación automática y experimental: sigue los topes de nube más fríos (bajo −52 °C) en las imágenes de la última hora y supone que mantienen su rumbo y su velocidad. El cono marca la zona por donde pasaría el núcleo en las próximas 2 horas, con una probabilidad aproximada del 70 %. No es un pronóstico oficial: las tormentas pueden crecer, debilitarse o cambiar de rumbo. Para alertas oficiales consultá al <a href="https://www.smn.gob.ar" target="_blank" rel="noopener">Servicio Meteorológico Nacional</a>.</p>
+  </section>
 
   <div class="ajustes">
     <fieldset>
@@ -171,6 +194,13 @@ footer .fila{flex-wrap:wrap}
       </div>
     </fieldset>
     <div>
+      <span class="lbl">Trayectoria probable</span>
+      <div class="seg" id="segTray">
+        <button data-v="si">Sí</button>
+        <button data-v="no">No</button>
+      </div>
+    </div>
+    <div>
       <span class="lbl">Marca</span>
       <div class="seg" id="segMarca">
         <button data-v="si">Resistencia</button>
@@ -209,6 +239,7 @@ footer .fila{flex-wrap:wrap}
     <p>Imágenes: NOAA/NESDIS/STAR (cdn.star.nesdis.noaa.gov), sector Southern South America, GOES-19 ABI banda 13 cada 10 minutos y GLM densidad de flashes cada 5 minutos. Cada imagen del canal 13 aparece unos 10 a 12 minutos después de la hora del cuadro, y la de rayos unos 25 minutos después, así que los últimos cuadros pueden mostrarse un rato sin rayos. La app revisa si hay una nueva cada 2 minutos.</p>
   </footer>
 </main>
+<script src="trayectoria.js"></script>
 <script>
 {
 const BASE = 'https://cdn.star.nesdis.noaa.gov/GOES19';
@@ -252,7 +283,7 @@ const visor = $('visor'), escTopes = $('escTopes'), escRayos = $('escRayos'), es
 const capaTopes = $('capaTopes'), capaRayos = $('capaRayos');
 
 const guardado = (() => { try { return JSON.parse(localStorage.getItem('topes19') || '{}'); } catch (e) { return {}; } })();
-const cfg = Object.assign({vista: 'nea', rayos: 'no', n: 18, vel: 5, cal: 'n', marca: 'si'}, guardado);
+const cfg = Object.assign({vista: 'nea', rayos: 'no', n: 18, vel: 5, cal: 'n', marca: 'si', tray: 'si'}, guardado);
 const guardar = () => { try { localStorage.setItem('topes19', JSON.stringify(cfg)); } catch (e) {} };
 
 let cuadros = [];      // {t, ok, c13, glm, glmOk}
@@ -369,6 +400,7 @@ function armar() {
   progreso();
   estado();
   datos();
+  analizarTray();
 }
 
 function estado() {
@@ -431,6 +463,8 @@ function geometria() {
   m.style.left = mx + 'px';
   m.style.top = my + 'px';
   m.style.display = cfg.marca === 'si' ? '' : 'none';
+  geoActual = {g, vw, vh};
+  dibujarTray();
 }
 
 function capas() {
@@ -450,6 +484,7 @@ function datos() {
   const s = tam();
   let mb = cfg.n * MB.c13[s];
   if (cfg.rayos !== 'no') mb += cfg.n * MB.glm[tamGLM()];
+  if (cfg.tray === 'si') mb += 5 * MB.c13[1800];
   $('datos').textContent = `Descarga estimada del loop completo: ${Math.round(mb)} MB (después solo baja el cuadro nuevo cada 10 min).`;
 }
 
@@ -477,6 +512,7 @@ function agregarCuadro(t) {
     if (viejo.glm) viejo.glm.remove();
   }
   if (!jugando) idx = validos().length - 1;
+  analizarTray();
 }
 // reintenta rayos que todavía no estaban publicados
 function reintentarRayos(todos) {
@@ -509,6 +545,11 @@ $('segCalidad').onclick = e => {
   const v = e.target.closest('button')?.dataset.v; if (!v || v === cfg.cal) return;
   const antes = tam(); cfg.cal = v; guardar(); marcarSeg('segCalidad', v);
   if (tam() !== antes && ultimo) armar(); else datos();
+};
+$('segTray').onclick = e => {
+  const v = e.target.closest('button')?.dataset.v; if (!v) return;
+  cfg.tray = v; guardar(); marcarSeg('segTray', v); datos(); dibujarTray(); panelTray();
+  if (v === 'si') analizarTray();
 };
 $('segMarca').onclick = e => {
   const v = e.target.closest('button')?.dataset.v; if (!v) return;
@@ -546,6 +587,166 @@ async function actualizar() {
 }
 $('actualizar').onclick = actualizar;
 $('refrescar').onclick = actualizar;
+// --- Trayectoria probable (extrapolación experimental, ver trayectoria.js) ---
+// Se analiza un recorte de la imagen de 1800 px que cubre la vista NEA (unos 1500 km de lado, 4,4 km por píxel)
+const REC = {x0: 675, y0: 167, W: 360, H: 357, IW: 1800, IH: 1080};
+const REF = {lat: -27.4606, lon: -58.9839}; // Resistencia
+const LETRAS = 'ABCDEF';
+const camposT = new Map();
+let analisis = null, analizando = false, pendiente = false, geoActual = null;
+
+async function campoDe(t) {
+  const k = sello(t);
+  if (camposT.has(k)) return camposT.get(k);
+  const im = await cargarCORS(urlC13(t, 1800));
+  let T = null;
+  if (im && im.naturalWidth) {
+    const f = im.naturalWidth / REC.IW;
+    const cv = document.createElement('canvas'); cv.width = REC.W; cv.height = REC.H;
+    const x = cv.getContext('2d', {willReadFrequently: true});
+    x.drawImage(im, REC.x0 * f, REC.y0 * f, REC.W * f, REC.H * f, 0, 0, REC.W, REC.H);
+    await espera();
+    T = Tray.campoTemp(x.getImageData(0, 0, REC.W, REC.H).data, REC.W, REC.H);
+  }
+  if (T) {
+    camposT.set(k, T);
+    while (camposT.size > 10) camposT.delete(camposT.keys().next().value);
+  }
+  return T;
+}
+
+async function analizarTray() {
+  if (cfg.tray !== 'si' || !ultimo || typeof Tray === 'undefined') return;
+  if (analizando) { pendiente = true; return; }
+  analizando = true;
+  panelTray();
+  try {
+    let base = new Date(+ultimo), T0 = await campoDe(base);
+    if (!T0) { base = new Date(+ultimo - PASO); T0 = await campoDe(base); }
+    if (!T0) { analisis = {error: 'No pude leer las imágenes para el análisis. Probá actualizar en un rato.'}; return; }
+    const lista = [{min: 0, T: T0}];
+    for (const m of [20, 30, 40, 60]) {
+      const T = await campoDe(new Date(+base - m * 60e3));
+      if (T) lista.push({min: m, T});
+      await espera();
+    }
+    if (lista.length < 2) { analisis = {error: 'Faltan imágenes anteriores para medir el movimiento.'}; return; }
+    const r = Tray.analizar(lista, REC, REF);
+    const celdas = r.celdas.map(c => Object.assign(c, {dist: Math.hypot(...Tray.kmEN([REF.lat, REF.lon], [c.lat, c.lon]))}))
+      .sort((a, b) => ((b.prob || 0) >= 0.05) - ((a.prob || 0) >= 0.05) || a.dist - b.dist)
+      .slice(0, LETRAS.length);
+    celdas.forEach((c, i) => { c.letra = LETRAS[i]; });
+    analisis = {t: base, desde: new Date(+base - Math.max(...lista.map(c => c.min)) * 60e3), n: lista.length, celdas};
+  } catch (e) {
+    analisis = {error: 'No pude hacer el análisis: ' + e.message};
+  } finally {
+    analizando = false;
+    dibujarTray(); panelTray();
+    if (pendiente) { pendiente = false; analizarTray(); }
+  }
+}
+
+const pct = p => p < 0.05 ? 'menos del 5 %' : `${Math.max(10, Math.round(p * 10) * 10)} %`;
+function panelTray() {
+  const on = cfg.tray === 'si';
+  $('panelTray').hidden = !on;
+  $('trayRotulo').hidden = !(on && analisis && analisis.celdas && analisis.celdas.length);
+  if (!on) return;
+  const cab = $('trayCab'), res = $('trayRes'), ul = $('trayLista');
+  ul.replaceChildren(); res.hidden = true;
+  if (!analisis) { cab.textContent = 'Analizando las imágenes…'; return; }
+  if (analisis.error) { cab.textContent = analisis.error; return; }
+  cab.textContent = `Calculada con el cuadro de las ${fHora.format(analisis.t)} HOA, comparado con los anteriores desde las ${fHora.format(analisis.desde)}.` + (analizando ? ' Actualizando…' : '');
+  const cs = analisis.celdas;
+  if (!cs.length) { res.hidden = false; res.textContent = 'No hay núcleos de tormenta con topes bajo −52 °C en la zona del NEA en el último cuadro.'; return; }
+  const ahora = cs.find(c => c.ahora), mej = cs.filter(c => c.prob != null && !c.ahora).sort((a, b) => b.prob - a.prob)[0];
+  res.hidden = false;
+  if (ahora) res.textContent = `Resistencia: el núcleo ${ahora.letra} está encima ahora.`;
+  else if (mej && mej.prob >= 0.05) res.textContent = `Resistencia: ${pct(mej.prob)} de probabilidad de que pase el núcleo ${mej.letra} en las próximas 2 horas` + (mej.eta != null ? `, en unos ${Math.max(10, Math.round(mej.eta / 10) * 10)} minutos.` : '.');
+  else res.textContent = 'Resistencia: ningún núcleo frío apunta hacia la ciudad en las próximas 2 horas (si mantienen su movimiento).';
+  for (const c of cs) {
+    const li = document.createElement('li'), l = document.createElement('b');
+    l.className = 'l'; l.textContent = c.letra; li.append(l);
+    let mov;
+    if (c.sinMov) mov = 'no se pudo medir su movimiento';
+    else if (c.vel < 5) mov = 'casi quieto';
+    else mov = `va hacia el ${c.rumbo} a ${Math.round(c.vel / 5) * 5} km/h`;
+    li.append(`Núcleo a ${Math.round(c.dist / 10) * 10} km de Resistencia, ${mov}`);
+    const s = document.createElement('small');
+    const partes = [`tope ${Math.round(c.tmin)} °C`];
+    if (!c.sinMov) partes.push(`confianza ${c.confianza}`);
+    if (c.borde) partes.push('cortado en el borde de la zona analizada');
+    if (c.ahora) partes.push('está sobre Resistencia');
+    else if (c.prob != null && c.prob >= 0.05) partes.push(`${pct(c.prob)} de pasar por Resistencia en 2 h`);
+    s.textContent = partes.join(' · ');
+    li.append(s);
+    ul.append(li);
+  }
+}
+
+// Dibuja los conos en un contexto 2D; aP pasa de fracción de imagen a píxel del dibujo
+function trazarTray(x, aP, e) {
+  if (!analisis || !analisis.celdas) return;
+  const P = ll => { const f = Tray.latLonAFrac(ll[0], ll[1]); return aP(f[0], f[1]); };
+  x.save();
+  x.lineJoin = 'round'; x.lineCap = 'round';
+  for (const c of analisis.celdas) {
+    if (c.sinMov) continue;
+    const k = Tray.cono(c), b = k.borde.map(P);
+    x.beginPath(); b.forEach(([px, py], i) => i ? x.lineTo(px, py) : x.moveTo(px, py)); x.closePath();
+    x.fillStyle = 'rgba(255,255,255,.18)'; x.fill();
+    x.setLineDash([]); x.lineWidth = 3.5 * e; x.strokeStyle = 'rgba(0,0,0,.75)'; x.stroke();
+    x.setLineDash([6 * e, 4 * e]); x.lineWidth = 1.6 * e; x.strokeStyle = '#fff'; x.stroke();
+    x.setLineDash([]);
+    if (k.eje.length === 2) {
+      const [a, z] = k.eje.map(P), ang = Math.atan2(z[1] - a[1], z[0] - a[0]), ap = 9 * e;
+      const flecha = () => {
+        x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(z[0], z[1]);
+        x.moveTo(z[0] - ap * Math.cos(ang - .45), z[1] - ap * Math.sin(ang - .45)); x.lineTo(z[0], z[1]);
+        x.lineTo(z[0] - ap * Math.cos(ang + .45), z[1] - ap * Math.sin(ang + .45));
+      };
+      flecha(); x.lineWidth = 5 * e; x.strokeStyle = 'rgba(0,0,0,.8)'; x.stroke();
+      flecha(); x.lineWidth = 2.2 * e; x.strokeStyle = '#fff'; x.stroke();
+      x.font = `600 ${Math.round(11 * e)}px system-ui,sans-serif`; x.textBaseline = 'middle';
+      k.marcas.forEach((m, i) => {
+        const [mx, my] = P(m);
+        x.beginPath(); x.arc(mx, my, 3.2 * e, 0, 7); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 1.5 * e; x.strokeStyle = '#000'; x.stroke();
+        const t = (i + 1) + ' h', ox = mx + 6 * e * Math.sin(ang) , oy = my - 6 * e * Math.cos(ang) - 6 * e;
+        x.lineWidth = 3 * e; x.strokeStyle = 'rgba(0,0,0,.85)'; x.strokeText(t, ox, oy); x.fillStyle = '#fff'; x.fillText(t, ox, oy);
+      });
+    }
+  }
+  // letras sobre cada núcleo
+  x.font = `700 ${Math.round(12 * e)}px system-ui,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+  for (const c of analisis.celdas) {
+    const [px, py] = P([c.lat, c.lon]);
+    x.beginPath(); x.arc(px, py, 9 * e, 0, 7); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 1.5 * e; x.strokeStyle = '#000'; x.stroke();
+    x.fillStyle = '#000'; x.fillText(c.letra, px, py + .5 * e);
+  }
+  x.restore();
+}
+function dibujarTray() {
+  const cv = $('capaTray');
+  if (!geoActual) return;
+  const {g, vw, vh} = geoActual, dpr = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(vw * dpr) || cv.height !== Math.round(vh * dpr)) { cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr); }
+  const x = cv.getContext('2d');
+  x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  x.clearRect(0, 0, vw, vh);
+  if (cfg.tray === 'si') trazarTray(x, g.aPantalla, 1);
+  $('trayRotulo').hidden = !(cfg.tray === 'si' && analisis && analisis.celdas && analisis.celdas.length);
+}
+// Rótulo en el GIF, abajo a la izquierda sobre la barra
+function dibujarRotulo(x, W, H) {
+  const e = Math.max(1, W / 640), t1 = 'Trayectoria: extrapolación experimental,', t2 = 'no es pronóstico oficial';
+  x.font = `${Math.round(11 * e)}px system-ui,sans-serif`;
+  const w = Math.max(x.measureText(t1).width, x.measureText(t2).width) + 12 * e, h = 32 * e;
+  const lx = 8 * e, ly = H - 36 * e - 6 * e - h;
+  x.fillStyle = 'rgba(0,0,0,.8)'; x.fillRect(lx, ly, w, h);
+  x.fillStyle = '#fff'; x.textBaseline = 'top'; x.textAlign = 'left';
+  x.fillText(t1, lx + 6 * e, ly + 4 * e); x.fillText(t2, lx + 6 * e, ly + 17 * e);
+}
+
 // --- Compartir la animación como GIF ---
 // Paleta fija pensada para esta imagen: 128 grises, la rampa de colores del canal 13, el amarillo de los rayos y un cubo chico de colores sueltos.
 const RAMPA = [[0,0,0],[4,0,0],[255,0,0],[255,255,0],[0,255,0],[0,0,115],[0,255,255]];
@@ -723,6 +924,7 @@ async function armarGIF(aviso) {
   const W = cuad ? 640 : 800, H = cuad ? 640 : 480;
   const g = encuadre(vista, cfg.vista, W, H), w = g.w, h = g.h;
   const conRayos = cfg.rayos !== 'no';
+  const conTray = cfg.tray === 'si' && !!(analisis && analisis.celdas && analisis.celdas.length);
   if (!LUT) { aviso('Preparando colores…'); await espera(); armarLUT(); }
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const x = cv.getContext('2d', {willReadFrequently: true});
@@ -757,10 +959,12 @@ async function armarGIF(aviso) {
       sumarRayos(dst, x2.getImageData(0, 0, W, H), W, H);
       x.putImageData(dst, 0, 0);
     }
+    if (conTray) trazarTray(x, g.aPantalla, Math.max(1, W / 640));
     if (cfg.marca === 'si') dibujarMarca(x, ...g.aPantalla(RES.x, RES.y), W);
     dibujarSello(x, W, c.t);
     dibujarBarra(x, W, H);
     dibujarLogo(x, W, H);
+    if (conTray) dibujarRotulo(x, W, H);
     await espera();
     const d = x.getImageData(0, 0, W, H).data, n = W * H, px = new Uint8Array(n);
     for (let k = 0; k < n; k++) px[k] = LUT[(d[k * 4] >> 3) << 10 | (d[k * 4 + 1] >> 3) << 5 | d[k * 4 + 2] >> 3];
@@ -779,7 +983,7 @@ async function armarGIF(aviso) {
   out.push(0x3B);
   const p0 = v[0].t, p1 = v[v.length - 1].t;
   const s = new Intl.DateTimeFormat('sv-SE', {timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(p1).replace(/\D/g, '');
-  return {blob: new Blob([new Uint8Array(out)], {type: 'image/gif'}), nombre: `topes-goes19-${s.slice(0, 8)}-${s.slice(8, 12)}.gif`, texto: `Topes nubosos GOES-19 (canal 13), ${fHora.format(p0)} a ${fHora.format(p1)} HOA del ${fDia.format(p1)}\n*Subsecretaría de Asuntos Hídricos - Municipalidad de Resistencia*`, faltan};
+  return {blob: new Blob([new Uint8Array(out)], {type: 'image/gif'}), nombre: `topes-goes19-${s.slice(0, 8)}-${s.slice(8, 12)}.gif`, texto: `Topes nubosos GOES-19 (canal 13), ${fHora.format(p0)} a ${fHora.format(p1)} HOA del ${fDia.format(p1)}${conTray ? '\nIncluye la trayectoria probable: extrapolación experimental, no es pronóstico oficial (alertas oficiales: SMN).' : ''}\n*Subsecretaría de Asuntos Hídricos - Municipalidad de Resistencia*`, faltan};
 }
 
 const dlg = $('dlgComp');
@@ -815,11 +1019,11 @@ $('compCerrar').onclick = () => dlg.close ? dlg.close() : dlg.removeAttribute('o
 document.addEventListener('visibilitychange', () => { if (!document.hidden) revisarNuevo(); });
 
 // --- estado inicial ---
-marcarSeg('segVista', cfg.vista); marcarSeg('segRayos', cfg.rayos); marcarSeg('segCalidad', cfg.cal); marcarSeg('segMarca', cfg.marca);
+marcarSeg('segVista', cfg.vista); marcarSeg('segRayos', cfg.rayos); marcarSeg('segCalidad', cfg.cal); marcarSeg('segMarca', cfg.marca); marcarSeg('segTray', cfg.tray);
 $('cuadros').value = String(cfg.n);
 $('velocidad').value = cfg.vel; $('velOut').textContent = FPS[cfg.vel] + ' c/s';
 const ro = new ResizeObserver(geometria); ro.observe(visor);
-geometria(); capas(); setPlay(true);
+geometria(); capas(); panelTray(); setPlay(true);
 iniciar();
 setInterval(revisarNuevo, 120e3);
 setInterval(estado, 60e3);
