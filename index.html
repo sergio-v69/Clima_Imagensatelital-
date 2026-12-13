@@ -241,7 +241,7 @@ footer .fila{flex-wrap:wrap}
     <p>Imágenes: NOAA/NESDIS/STAR (cdn.star.nesdis.noaa.gov), sector Southern South America, GOES-19 ABI banda 13 cada 10 minutos y GLM densidad de flashes cada 5 minutos. Cada imagen del canal 13 aparece unos 10 a 12 minutos después de la hora del cuadro, y la de rayos unos 25 minutos después, así que los últimos cuadros pueden mostrarse un rato sin rayos. La app revisa si hay una nueva cada 2 minutos.</p>
   </footer>
 </main>
-<script src="trayectoria.js?v=17"></script>
+<script src="trayectoria.js?v=18"></script>
 <script>
 {
 const BASE = 'https://cdn.star.nesdis.noaa.gov/GOES19';
@@ -998,15 +998,22 @@ async function armarGIF(aviso) {
     const idxs = px.slice();
     if (prev) for (let k = 0; k < n; k++) if (px[k] === prev[k]) px[k] = 255;
     prev = idxs;
-    const ultimoC = i === v.length - 1;
-    const demora = base + (ultimoC ? 250 : 0);
-    out.push(0x21, 0xF9, 4, (1 << 2) | (prev && hechos ? 1 : 0), demora & 255, demora >> 8, 255, 0);
+    out.push(0x21, 0xF9, 4, (1 << 2) | (prev && hechos ? 1 : 0), base & 255, base >> 8, 255, 0);
     out.push(0x2C); u16(0); u16(0); u16(W); u16(H); out.push(0);
     lzw(hechos ? px : idxs, out);
     hechos++;
     await espera();
   }
   if (!hechos) throw new Error('cors');
+  // Pausa al final: en vez de una demora larga en el último cuadro (WhatsApp y otros, al pasar el GIF a
+  // video, la corren un cuadro y la pausa sale dos veces), se repite el último cuadro con la demora normal.
+  // Cada repetición es un píxel transparente de 1×1, así que casi no pesa.
+  const reps = Math.max(1, Math.round(250 / base));
+  for (let k = 0; k < reps; k++) {
+    out.push(0x21, 0xF9, 4, (1 << 2) | 1, base & 255, base >> 8, 255, 0);
+    out.push(0x2C); u16(0); u16(0); u16(1); u16(1); out.push(0);
+    lzw(new Uint8Array([255]), out);
+  }
   out.push(0x3B);
   const p0 = v[0].t, p1 = v[v.length - 1].t;
   const s = new Intl.DateTimeFormat('sv-SE', {timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(p1).replace(/\D/g, '');
