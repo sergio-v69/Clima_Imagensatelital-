@@ -79,6 +79,10 @@
     // Las líneas de límites de NOAA son blancas y de 1 o 2 px: solo cuenta como tope frío el blanco
     // que forma una mancha (apertura 3×3); el resto es línea y toma la temperatura de sus vecinos.
     const blanco = dilatar(erosionar(claro, W, Hh), W, Hh, 1);
+    // y además la mancha blanca tiene que estar dentro de una tormenta: a menos de 6 px de rojo intenso
+    const rojo = new Uint8Array(n);
+    for (let i = 0; i < n; i++) rojo[i] = !claro[i] && !tipo[i] && T[i] < -68 ? 1 : 0;
+    soloConVecino(blanco, dilatar(rojo, W, Hh, 6), W, Hh);
     for (let i = 0; i < n; i++) if (claro[i]) {
       if (blanco[i]) { T[i] = grisFrio(gv[i]); nucleo[i] = 1; } else tipo[i] = 2;
     }
@@ -93,6 +97,22 @@
     for (let i = 0; i < n; i++) if (tipo[i] === 1) T[i] = cerca[i] ? grisFrio(gv[i]) : grisTibio(gv[i]);
     rellenarLineas(T, tipo, W, Hh);
     return suavizar(T, W, Hh);
+  }
+  // Borra de m las manchas (8-conexas) que no tocan ningún píxel marcado en ok
+  function soloConVecino(m, ok, W, Hh) {
+    const visto = new Uint8Array(m.length), pila = [], comp = [];
+    for (let i = 0; i < m.length; i++) {
+      if (!m[i] || visto[i]) continue;
+      let toca = false; comp.length = 0; pila.push(i); visto[i] = 1;
+      while (pila.length) {
+        const j = pila.pop(), x = j % W, y = (j - x) / W; comp.push(j); if (ok[j]) toca = true;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= Hh) continue;
+          const k = yy * W + xx; if (m[k] && !visto[k]) { visto[k] = 1; pila.push(k); }
+        }
+      }
+      if (!toca) for (const j of comp) m[j] = 0;
+    }
   }
   function erosionar(m, W, Hh) {
     const o = new Uint8Array(m.length);
