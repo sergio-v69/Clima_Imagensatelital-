@@ -1103,10 +1103,10 @@ async function armarGIF(aviso) {
   const fuente = conLluvia ? 'NOAA/NESDIS · GOES-19 · lluvia: Enterprise Rain Rate' : 'NOAA/NESDIS · GOES-19';
   const base = await flyerBase({
     modo, per, zona: ZONA[cfg.vista],
-    sobre: modo === 'rayos' ? 'Rayos del' : 'Imágenes del satélite',
-    titulo: modo === 'rayos' ? 'SATÉLITE GOES-19' : modo === 'lluvia' ? 'LLUVIA ESTIMADA' : 'TOPES NUBOSOS',
-    linea1: modo === 'rayos' ? 'Detector de rayos ' : modo === 'lluvia' ? 'Estimación del satélite ' : 'Infrarrojo del satélite ',
-    linea2: modo === 'rayos' ? 'GLM de la NOAA' : 'GOES-19 de la NOAA',
+    sobre: modo === 'lluvia' ? 'Así se ve la' : 'Así se ven los',
+    titulo: modo === 'rayos' ? 'RAYOS' : modo === 'lluvia' ? 'LLUVIA ESTIMADA' : 'TOPES NUBOSOS',
+    linea1: modo === 'rayos' ? 'Detectados por el ' : modo === 'lluvia' ? 'Estimación del satélite ' : 'Infrarrojo del satélite ',
+    linea2: modo === 'rayos' ? 'GLM del GOES-19 (NOAA)' : 'GOES-19 de la NOAA',
     escala: modo === 'rayos' ? 'Densidad de rayos (GLM)' : modo === 'lluvia' ? 'Lluvia estimada por satélite (mm/h)' : 'Temperatura de los topes nubosos',
     pie: `Fuente: ${fuente}  ·  ${fHora.format(p0)} a ${fHora.format(p1)} h`
   });
