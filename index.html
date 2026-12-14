@@ -24,6 +24,7 @@ h1{font-size:21px;line-height:1.1;margin:0;font-weight:650}
 .esc img{position:absolute;inset:0;width:100%;height:100%;display:none;user-select:none;-webkit-user-drag:none}
 .esc img.on{display:block}
 #capaRayos.filtro{filter:url(#rayos)}
+#capaTopes.gris{filter:grayscale(1) brightness(.78) contrast(1.05)}
 #marca{position:absolute;width:0;height:0}
 #marca i{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 2px #000a}
 #marca b{position:absolute;left:10px;top:-9px;font:600 12px system-ui,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000;white-space:nowrap}
@@ -34,6 +35,10 @@ h1{font-size:21px;line-height:1.1;margin:0;font-weight:650}
 #barraT{position:absolute;left:0;right:0;bottom:0;padding:5px 14px 4px;background:#000;color:#fff;pointer-events:none}
 #logoMuni{position:absolute;right:8px;bottom:calc(100% + 6px);display:block;width:clamp(110px,26cqw,200px);height:auto;background:#fff;border-radius:6px;box-shadow:0 1px 4px #0009}
 #barraT .bt{height:clamp(7px,1.6cqw,12px);border:1px solid #fff8;background:linear-gradient(90deg,#fff 0%,#fff 12.4%,#000 21.2%,#040000 21.4%,#f00 27.7%,#ff0 34.8%,#0f0 41.5%,#000073 48.7%,#0ff 57.3%,#bebebe 58.2%,#7d7d7d 100%)}
+#barraT .btL{display:none;height:clamp(7px,1.6cqw,12px);border:1px solid #fff8;background:linear-gradient(90deg,#96d2ff 0 12.5%,#468cff 0 25%,#1e3cd2 0 37.5%,#28be3c 0 50%,#ffe600 0 62.5%,#ff8c00 0 75%,#e11919 0 87.5%,#e600e6 0)}
+#barraT .bm.l{display:none}
+#barraT.ll .bt,#barraT.ll .bm.t{display:none}#barraT.ll .btL,#barraT.ll .bm.l{display:block}
+#barraT .bm.l span:first-child{transform:none}#barraT .bm.l span:first-child::before{left:0}
 #barraT .bm{position:relative;height:clamp(12px,2.4cqw,16px);margin:0 4px;font-size:clamp(10px,2cqw,13px);font-variant-numeric:tabular-nums}
 #barraT .bm span{position:absolute;top:1px;transform:translateX(-50%);white-space:nowrap}
 #barraT .bm span::before{content:"";position:absolute;left:50%;top:-3px;width:1px;height:3px;background:#fff}
@@ -58,18 +63,25 @@ legend,.lbl{font-size:13px;color:var(--mute);margin-bottom:4px;padding:0}
 .velo{display:flex;align-items:center;gap:10px}
 .velo output{font-size:14px;color:var(--mute);width:56px;text-align:right}
 select{width:100%}
+.enlaces{display:flex;gap:8px;margin:8px 0}
+.enlaces a{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);text-decoration:none;font-weight:600}
+.enlaces a svg{width:18px;height:18px;fill:currentColor;flex:none}
+.esc-l{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:6px 0 2px}
+.esc-l i{flex:1}
+.cortes{display:flex;font-size:12.5px;color:var(--mute)}
+.cortes span{flex:1}
 .leyenda{margin-top:16px;padding:12px 14px;border-radius:12px;background:var(--panel);font-size:14px}
 .esc-r{height:12px;border-radius:6px;margin:6px 0 2px;background:linear-gradient(90deg,#12d40f,#c6f000,#ffd000,#ff5a00,#ff0a5a,#ff00ff)}
 .extremos{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute)}
 .leyenda p{margin:10px 0 0}
-#compartir svg,#refrescar svg,#btnTray svg{width:20px;height:20px}
-#btnTray[aria-pressed="true"]{border-color:var(--acc);color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+#compartir svg,#refrescar svg,#btnTray svg,#btnLluvia svg{width:20px;height:20px}
+#btnTray[aria-pressed="true"],#btnLluvia[aria-pressed="true"]{border-color:var(--acc);color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 #refrescar.girando svg{animation:girar .8s linear infinite}
 @keyframes girar{to{transform:rotate(360deg)}}
 dialog{max-width:min(560px,94vw);width:100%;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);padding:14px 16px}
 dialog::backdrop{background:#000a}
 dialog h2{font-size:17px;margin:0 0 8px}
-#compPrev{display:block;width:100%;max-height:55vh;object-fit:contain;border-radius:10px;background:#000;margin:8px 0}
+#compPrev{display:block;width:100%;max-height:60vh;object-fit:contain;border-radius:10px;background:#000;margin:8px 0}
 #compPrev[hidden]{display:none}
 #compTexto{font-size:14px;color:var(--mute);margin:6px 0}
 .compBot{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
@@ -123,6 +135,7 @@ footer .fila{flex-wrap:wrap}
 
   <div id="visor" role="img" aria-label="Loop animado de imagen satelital">
     <div class="capa" id="capaTopes"><div class="esc" id="escTopes"></div></div>
+    <div class="capa" id="capaLluvia" style="display:none"><div class="esc" id="escLluvia"></div></div>
     <div class="capa" id="capaRayos"><div class="esc" id="escRayos"></div></div>
     <canvas id="capaTray" aria-hidden="true"></canvas>
     <div class="capa"><div class="esc" id="escMarca"><div id="marca"><i></i><b>Resistencia</b></div></div></div>
@@ -131,7 +144,9 @@ footer .fila{flex-wrap:wrap}
       <img id="logoMuni" src="logo-municipalidad.png" alt="" width="354" height="173">
       <div id="trayRotulo" hidden>Trayectoria: extrapolación experimental, no es pronóstico oficial</div>
       <div class="bt"></div>
-      <div class="bm"><span style="left:7%">−100</span><span style="left:21.1%">−80</span><span style="left:35.2%">−60</span><span style="left:49.3%">−40</span><span style="left:71.8%">−20</span><span style="left:100%">0 °C</span></div>
+      <div class="btL"></div>
+      <div class="bm l"><span style="left:0">0,5</span><span style="left:12.5%">1</span><span style="left:25%">2</span><span style="left:37.5%">5</span><span style="left:50%">10</span><span style="left:62.5%">20</span><span style="left:75%">40</span><span style="left:87.5%">70</span><span style="left:100%">mm/h</span></div>
+      <div class="bm t"><span style="left:7%">−100</span><span style="left:21.1%">−80</span><span style="left:35.2%">−60</span><span style="left:49.3%">−40</span><span style="left:71.8%">−20</span><span style="left:100%">0 °C</span></div>
     </div>
     <div id="aviso">Cargando imágenes…</div>
     <div id="barra"></div>
@@ -144,9 +159,14 @@ footer .fila{flex-wrap:wrap}
     <button id="play" aria-label="Pausa"><svg viewBox="0 0 24 24" id="icoPlay"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
     <button id="sig" aria-label="Cuadro siguiente"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
     <button id="refrescar" aria-label="Actualizar imágenes" title="Actualizar imágenes"><svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg></button>
+    <button id="btnLluvia" aria-pressed="false" aria-label="Ver la lluvia estimada por el satélite" title="Ver u ocultar la lluvia estimada por el satélite GOES-19"><svg viewBox="0 0 24 24"><path d="M12 2.6C9.2 6.6 5.8 10.4 5.8 14.3a6.2 6.2 0 0 0 12.4 0c0-3.9-3.4-7.7-6.2-11.7zm-2.6 12c.1 1.5 1.1 2.7 2.6 3v1.8c-2.5-.3-4.4-2.4-4.4-4.9z"/></svg></button>
     <button id="btnTray" aria-pressed="false" aria-label="Ver la trayectoria probable de las tormentas" title="Ver u ocultar la trayectoria probable (experimental)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="18" r="2.2" fill="currentColor" stroke="none"/><path d="M7 16.5 17 8"/><path d="M12.5 7.5H17.5V12.5"/><path d="M8 20.5c4.5-1 9.5-5 12.5-11M3 14.5c1-4.5 5-9.5 11-12.5" stroke-dasharray="2 2.6" stroke-width="1.5"/></svg></button>
     <button id="compartir" aria-label="Compartir animación" title="Compartir animación"><svg viewBox="0 0 24 24"><path d="M18 16.1c-.8 0-1.4.3-2 .8l-7.1-4.2c.1-.2.1-.5.1-.7s0-.5-.1-.7l7-4.1c.5.5 1.2.8 2 .8 1.7 0 3-1.3 3-3s-1.3-3-3-3-3 1.3-3 3c0 .2 0 .5.1.7L8 9.8C7.5 9.3 6.8 9 6 9c-1.7 0-3 1.3-3 3s1.3 3 3 3c.8 0 1.5-.3 2-.8l7.1 4.2c-.1.2-.1.4-.1.6 0 1.6 1.3 2.9 2.9 2.9s2.9-1.3 2.9-2.9-1.2-2.9-2.8-2.9z"/></svg></button>
     <input type="range" id="linea" min="0" max="0" value="0" aria-label="Elegir cuadro">
+  </div>
+
+  <div class="enlaces">
+    <a href="https://www.smn.gob.ar/radar" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-2a7 7 0 1 1-7-7V3zm0 4a5 5 0 1 0 5 5h-2a3 3 0 1 1-3-3V7zm0 4a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm1.4-1.4 5.9-5.9 1.4 1.4-5.9 5.9z"/></svg>Radar oficial del SMN</a>
   </div>
 
   <section id="panelTray" class="leyenda" hidden aria-live="polite">
@@ -196,6 +216,13 @@ footer .fila{flex-wrap:wrap}
       </div>
     </fieldset>
     <div>
+      <span class="lbl">Lluvia estimada (GOES-19)</span>
+      <div class="seg" id="segLluvia">
+        <button data-v="si">Sí</button>
+        <button data-v="no">No</button>
+      </div>
+    </div>
+    <div>
       <span class="lbl">Trayectoria probable</span>
       <div class="seg" id="segTray">
         <button data-v="si">Sí</button>
@@ -214,6 +241,12 @@ footer .fila{flex-wrap:wrap}
   <div class="leyenda">
     <strong>Canal 13 (infrarrojo 10,3 µm)</strong>
     <p>La barra sobre la imagen muestra solo las temperaturas bajo 0 °C, con los colores que usa NOAA/STAR para este canal (temperatura de brillo de los topes). De 0 a −32 °C los topes se ven grises. Desde ahí empiezan los colores, más o menos así: celeste y azul de −32 a −50 °C, verde y amarillo de −50 a −60 °C, naranja y rojo de −60 a −75 °C, y negro y blanco por debajo de −80 °C, que son los topes de las tormentas más profundas. Los valores son aproximados, leídos de la escala de NOAA/STAR.</p>
+    <div id="leyLluvia">
+      <p><strong>Lluvia estimada (GOES-19)</strong>: con el botón de la gota, los topes pasan a gris y encima se ve la lluvia que estima el satélite en cada cuadro, en milímetros por hora:</p>
+      <div class="esc-l"><i style="background:#96d2ff"></i><i style="background:#468cff"></i><i style="background:#1e3cd2"></i><i style="background:#28be3c"></i><i style="background:#ffe600"></i><i style="background:#ff8c00"></i><i style="background:#e11919"></i><i style="background:#e600e6"></i></div>
+      <div class="cortes"><span>0,5</span><span>1</span><span>2</span><span>5</span><span>10</span><span>20</span><span>40</span><span>70 mm/h</span></div>
+      <p>Es el producto Enterprise Rain Rate de NOAA/NESDIS: estima la lluvia a partir del infrarrojo del satélite, calibrado con satélites de microondas, en píxeles de 2 km cada 10 minutos. No es radar: puede marcar lluvia bajo nubes frías que no llueven y perder lluvias de nubes bajas o cálidas. NOAA lo considera experimental. Cada cuadro se procesa en GitHub unos 15 a 25 minutos después de su hora, así que los últimos cuadros pueden verse un rato sin lluvia. Para la lluvia medida por radar, el botón “Radar oficial del SMN” abre la página del Servicio Meteorológico Nacional.</p>
+    </div>
     <div id="leyRayos">
       <p><strong>Rayos GLM</strong>: en “Sobre topes” cada mancha amarilla con borde negro es una zona con descargas en los 5 minutos del cuadro. En “Solo rayos” se ve el producto original de densidad de flashes:</p>
       <div class="esc-r"></div>
@@ -222,9 +255,9 @@ footer .fila{flex-wrap:wrap}
   </div>
 
   <dialog id="dlgComp" aria-labelledby="compTit">
-    <h2 id="compTit">Compartir la animación</h2>
+    <h2 id="compTit">Compartir el flyer animado</h2>
     <p id="compTexto"></p>
-    <img id="compPrev" alt="Vista previa del GIF animado" hidden>
+    <img id="compPrev" alt="Vista previa del flyer animado" hidden>
     <div class="compBot" id="compAcciones" hidden>
       <button id="compEnviar">Compartir</button>
       <a id="compBajar" href="#">Descargar GIF</a>
@@ -238,10 +271,10 @@ footer .fila{flex-wrap:wrap}
       <a id="original" href="#" target="_blank" rel="noopener">Abrir imagen original</a>
     </div>
     <div id="datos"></div>
-    <p>Imágenes: NOAA/NESDIS/STAR (cdn.star.nesdis.noaa.gov), sector Southern South America, GOES-19 ABI banda 13 cada 10 minutos y GLM densidad de flashes cada 5 minutos. Cada imagen del canal 13 aparece unos 10 a 12 minutos después de la hora del cuadro, y la de rayos unos 25 minutos después, así que los últimos cuadros pueden mostrarse un rato sin rayos. La app revisa si hay una nueva cada 2 minutos.</p>
+    <p>Imágenes: NOAA/NESDIS/STAR (cdn.star.nesdis.noaa.gov), sector Southern South America, GOES-19 ABI banda 13 cada 10 minutos y GLM densidad de flashes cada 5 minutos. Lluvia estimada: NOAA/NESDIS Enterprise Rain Rate (RRQPE) del GOES-19, datos abiertos de NOAA, pasados a imagen por una tarea automática de este repositorio. Cada imagen del canal 13 aparece unos 10 a 12 minutos después de la hora del cuadro, y la de rayos unos 25 minutos después, así que los últimos cuadros pueden mostrarse un rato sin rayos. La app revisa si hay una nueva cada 2 minutos.</p>
   </footer>
 </main>
-<script src="trayectoria.js?v=19"></script>
+<script src="trayectoria.js?v=20"></script>
 <script>
 {
 const BASE = 'https://cdn.star.nesdis.noaa.gov/GOES19';
@@ -282,10 +315,13 @@ const FPS = [0, .7, 1, 1.5, 2, 3, 4, 5, 6, 8, 10];
 
 const $ = id => document.getElementById(id);
 const visor = $('visor'), escTopes = $('escTopes'), escRayos = $('escRayos'), escMarca = $('escMarca');
-const capaTopes = $('capaTopes'), capaRayos = $('capaRayos');
+const capaTopes = $('capaTopes'), capaRayos = $('capaRayos'), escLluvia = $('escLluvia');
+// Lluvia estimada: PNG con la misma geometría del sector SSA, que arma la tarea .github/workflows/lluvia.yml en la rama «lluvia»
+const LL = 'https://raw.githubusercontent.com/sergio-v69/Clima_Imagensatelital-/lluvia';
+let llSet = null;
 
 const guardado = (() => { try { return JSON.parse(localStorage.getItem('topes19') || '{}'); } catch (e) { return {}; } })();
-const cfg = Object.assign({vista: 'nea', rayos: 'no', n: 18, vel: 5, cal: 'n', marca: 'si', tray: 'no'}, guardado);
+const cfg = Object.assign({vista: 'nea', rayos: 'no', n: 18, vel: 5, cal: 'n', marca: 'si', tray: 'no', lluvia: 'no'}, guardado);
 // la trayectoria arranca oculta (experimental y baja unos 5 MB más); quien la prendió antes del botón vuelve a empezar oculta
 if (guardado.trayV !== 2) { cfg.tray = 'no'; cfg.trayV = 2; }
 const guardar = () => { try { localStorage.setItem('topes19', JSON.stringify(cfg)); } catch (e) {} };
@@ -303,6 +339,8 @@ function sello(d) {
 const tam = () => VISTAS[cfg.vista].tam[cfg.cal];
 const urlC13 = (t, s = tam()) => `${BASE}/ABI/SECTOR/ssa/13/${sello(t)}_GOES19-ABI-ssa-13-${s}x${s * 0.6}.jpg`;
 // Rayos sobre topes: basta media resolución (las manchas de flashes son gruesas)
+const tamL = () => tam() >= 3600 ? 3600 : 1800;
+const urlLL = (t, s = tamL()) => `${LL}/${sello(t)}_${s}.png`;
 const tamGLM = () => cfg.rayos === 'solo' ? tam() : Math.max(900, tam() / 2);
 const urlGLM = (t, s = tamGLM()) => `${BASE}/GLM/SECTOR/ssa/EXTENT3/${sello(t)}_GOES19-GLM-ssa-EXTENT3-${s}x${s * 0.6}.jpg`;
 
@@ -334,14 +372,39 @@ async function buscarUltimo() {
 }
 
 function crearCuadro(t) {
-  const c = {t, ok: null, c13: new Image(), glm: null, glmOk: null};
+  const c = {t, ok: null, c13: new Image(), glm: null, glmOk: null, ll: null, llOk: null};
   c.c13.alt = '';
   c.c13.decoding = 'async';
   c.c13.onload = () => { c.ok = true; progreso(); };
   c.c13.onerror = () => { c.ok = false; c.c13.remove(); progreso(); };
   c.c13.src = urlC13(t);
   if (cfg.rayos !== 'no') cargarGLM(c);
+  cargarLluvia(c);
   return c;
+}
+
+// Lluvia del cuadro, si la tarea automática ya la publicó (lista en index.json)
+function cargarLluvia(c) {
+  if (cfg.lluvia !== 'si' || !llSet || c.ll) return;
+  if (!llSet.has(sello(c.t))) { c.llOk = false; return; }
+  const im = new Image();
+  im.alt = ''; im.decoding = 'async';
+  im.onload = () => { c.llOk = true; if (validos()[idx] === c) mostrar(idx); };
+  im.onerror = () => { c.llOk = false; c.ll = null; im.remove(); };
+  im.src = urlLL(c.t);
+  c.ll = im; c.llOk = null;
+  escLluvia.appendChild(im);
+}
+async function indiceLluvia() {
+  if (cfg.lluvia !== 'si') return;
+  try {
+    const r = await fetch(`${LL}/index.json?m=${Math.floor(Date.now() / 60e3)}`, {cache: 'no-store'});
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json();
+    llSet = new Set(j.cuadros || []);
+  } catch (e) { if (!llSet) llSet = new Set(); }
+  cuadros.forEach(cargarLluvia);
+  if (validos().length) mostrar(idx);
 }
 
 function cargarGLM(c) {
@@ -394,6 +457,7 @@ function armar() {
   parar();
   escTopes.replaceChildren();
   escRayos.replaceChildren();
+  escLluvia.replaceChildren();
   cuadros = [];
   for (let i = cfg.n - 1; i >= 0; i--) {
     const c = crearCuadro(new Date(+ultimo - i * PASO));
@@ -421,6 +485,7 @@ function mostrar(i) {
   for (const x of cuadros) {
     x.c13.classList.toggle('on', x === c);
     if (x.glm) x.glm.classList.toggle('on', x === c && x.glmOk);
+    if (x.ll) x.ll.classList.toggle('on', x === c && x.llOk);
   }
   const d = c.t;
   $('hora').innerHTML = '';
@@ -429,6 +494,7 @@ function mostrar(i) {
   let txt = `Cuadro ${idx + 1} de ${v.length}`;
   if (idx === v.length - 1) txt += ' · el más reciente';
   if (cfg.rayos !== 'no') txt += c.glmOk ? ' · con rayos' : (c.glmOk === false ? (Date.now() - c.t < 40 * 60e3 ? ' · rayos todavía no publicados' : ' · sin dato de rayos') : ' · cargando rayos');
+  if (cfg.lluvia === 'si' && cfg.rayos !== 'solo') txt += c.llOk ? ' · con lluvia estimada' : (!llSet || c.llOk === null ? ' · cargando lluvia' : (Date.now() - c.t < 50 * 60e3 ? ' · lluvia todavía no procesada' : ' · sin dato de lluvia'));
   s.textContent = txt;
   $('hora').append(s);
   $('selloHora').textContent = fHora.format(d) + ' HOA';
@@ -458,7 +524,7 @@ function geometria() {
   visor.style.aspectRatio = v.ar;
   const vw = visor.clientWidth, vh = visor.clientHeight;
   const g = encuadre(v, cfg.vista, vw, vh);
-  for (const e of [escTopes, escRayos]) {
+  for (const e of [escTopes, escRayos, escLluvia]) {
     e.style.width = g.w + 'px'; e.style.height = g.h + 'px';
     e.style.transform = `matrix(${g.m.join(',')})`;
   }
@@ -476,6 +542,11 @@ function capas() {
   capaRayos.style.display = cfg.rayos === 'no' ? 'none' : '';
   capaRayos.classList.toggle('filtro', cfg.rayos === 'sobre');
   $('leyRayos').style.display = cfg.rayos === 'no' ? 'none' : '';
+  const ll = cfg.lluvia === 'si';
+  $('capaLluvia').style.display = ll ? '' : 'none';
+  capaTopes.classList.toggle('gris', ll);
+  $('barraT').classList.toggle('ll', ll && cfg.rayos !== 'solo');
+  if (ll) { if (!llSet) indiceLluvia(); else cuadros.forEach(cargarLluvia); }
   if (cfg.rayos !== 'no') {
     for (const c of cuadros) if (c.glm && !c.glm.src.includes(`-${tamGLM()}x`)) { c.glm.remove(); c.glm = null; c.glmOk = null; }
     cuadros.forEach(cargarGLM);
@@ -489,6 +560,7 @@ function datos() {
   let mb = cfg.n * MB.c13[s];
   if (cfg.rayos !== 'no') mb += cfg.n * MB.glm[tamGLM()];
   if (cfg.tray === 'si') mb += 5 * MB.c13[1800];
+  if (cfg.lluvia === 'si') mb += cfg.n * (tamL() === 3600 ? .15 : .05);
   $('datos').textContent = `Descarga estimada del loop completo: ${Math.round(mb)} MB (después solo baja el cuadro nuevo cada 10 min).`;
 }
 
@@ -498,6 +570,7 @@ function marcarSeg(id, val) {
 
 async function revisarNuevo() {
   if (!ultimo || document.hidden) return;
+  indiceLluvia();
   const t = new Date(+ultimo + PASO);
   if (Date.now() - t < 7 * 60e3) { estado(); return; }
   const ok = await probar(urlC13(t), 30000);
@@ -514,6 +587,7 @@ function agregarCuadro(t) {
     const viejo = cuadros.shift();
     viejo.c13.remove();
     if (viejo.glm) viejo.glm.remove();
+    if (viejo.ll) viejo.ll.remove();
   }
   if (!jugando) idx = validos().length - 1;
   analizarTray();
@@ -557,6 +631,14 @@ function ponerTray(v) {
   datos(); dibujarTray(); panelTray();
   if (v === 'si') analizarTray();
 }
+function ponerLluvia(v) {
+  cfg.lluvia = v; guardar(); marcarSeg('segLluvia', v);
+  const b = $('btnLluvia'); b.setAttribute('aria-pressed', v === 'si');
+  b.setAttribute('aria-label', v === 'si' ? 'Ocultar la lluvia estimada por el satélite' : 'Ver la lluvia estimada por el satélite');
+  capas();
+}
+$('segLluvia').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v) ponerLluvia(v); };
+$('btnLluvia').onclick = () => ponerLluvia(cfg.lluvia === 'si' ? 'no' : 'si');
 $('segTray').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v) ponerTray(v); };
 $('btnTray').onclick = () => ponerTray(cfg.tray === 'si' ? 'no' : 'si');
 $('segMarca').onclick = e => {
@@ -584,9 +666,11 @@ async function actualizar() {
       if (c.ok !== false) return;
       const n = crearCuadro(c.t);
       if (c.glm) c.glm.remove();
+      if (c.ll) c.ll.remove();
       cuadros[i] = n; escTopes.appendChild(n.c13);
     });
     reintentarRayos(true);
+    await indiceLluvia();
     estado();
     $('estado').textContent += nuevos ? ` · ${nuevos} ${nuevos === 1 ? 'imagen nueva' : 'imágenes nuevas'}` : ' · no hay imágenes nuevas';
   } finally {
@@ -768,45 +852,48 @@ function mascaraDepurar(x, aP, dpr) {
   x.imageSmoothingEnabled = false; x.drawImage(cv, 0, 0);
   x.restore();
 }
-// Rótulo en el GIF, abajo a la izquierda sobre la barra
-function dibujarRotulo(x, W, H) {
-  const e = Math.max(1, W / 640), t1 = 'Trayectoria: extrapolación experimental,', t2 = 'no es pronóstico oficial';
-  x.font = `${Math.round(11 * e)}px system-ui,sans-serif`;
-  const w = Math.max(x.measureText(t1).width, x.measureText(t2).width) + 12 * e, h = 32 * e;
-  const lx = 8 * e, ly = H - 36 * e - 6 * e - h;
-  x.fillStyle = 'rgba(0,0,0,.8)'; x.fillRect(lx, ly, w, h);
-  x.fillStyle = '#fff'; x.textBaseline = 'top'; x.textAlign = 'left';
-  x.fillText(t1, lx + 6 * e, ly + 4 * e); x.fillText(t2, lx + 6 * e, ly + 17 * e);
-}
-
-// --- Compartir la animación como GIF ---
-// Paleta fija pensada para esta imagen: 128 grises, la rampa de colores del canal 13, el amarillo de los rayos y un cubo chico de colores sueltos.
+// --- Compartir: flyer vertical 9:16 animado, con el mismo formato que los flyers de Alertas ---
+// Encabezado verde con la esquina redondeada, fechas en negrita, la zona en verde, el mapa animado en un
+// recuadro, la escala debajo y el pie gris con el logo de la Municipalidad y la fuente.
+// Se diseña en 1080 × 1920 y se arma a 720 × 1280 (el mapa queda de 640 × 640, como el GIF anterior).
+const FW = 720, FH = 1280, FK = FW / 1080;
+const VERDE = [0, 137, 58], INK = '#1e1e1e', DGRIS = '#434041', GRIS = '#e6e6e6';
+const LLC = [[150, 210, 255], [70, 140, 255], [30, 60, 210], [40, 190, 60], [255, 230, 0], [255, 140, 0], [225, 25, 25], [230, 0, 230]];
+const LLCORTES = ['0,5', '1', '2', '5', '10', '20', '40', '70'];
 const RAMPA = [[0,0,0],[4,0,0],[255,0,0],[255,255,0],[0,255,0],[0,0,115],[0,255,255]];
-const PALETA = (() => {
+// Paleta fija: grises, la rampa del canal 13 (o los colores de la lluvia), el amarillo de los rayos,
+// los verdes del flyer y un cubo de colores sueltos. El índice 255 queda como transparente.
+function armarPaleta(ll) {
   const p = [];
-  for (let i = 0; i < 128; i++) { const v = Math.round(i * 255 / 127); p.push([v, v, v]); }
-  for (let s = 0; s < RAMPA.length - 1; s++) {
-    const a = RAMPA[s], b = RAMPA[s + 1], n = s === 0 ? 4 : 19;
-    for (let k = 0; k < n; k++) { const f = k / n; p.push(a.map((x, j) => Math.round(x + (b[j] - x) * f))); }
+  for (let i = 0; i < 112; i++) { const v = Math.round(i * 255 / 111); p.push([v, v, v]); }
+  if (ll) LLC.forEach(c => p.push(c));
+  else {
+    for (let s = 0; s < RAMPA.length - 1; s++) {
+      const a = RAMPA[s], b = RAMPA[s + 1], n = s === 0 ? 4 : 19;
+      for (let k = 0; k < n; k++) { const f = k / n; p.push(a.map((x, j) => Math.round(x + (b[j] - x) * f))); }
+    }
+    p.push([0, 255, 255]);
   }
-  p.push([0, 255, 255], [255, 233, 77]);
-  const niv = [0, 128, 255];
+  p.push([255, 233, 77], VERDE, [0, 100, 45], [70, 165, 110], [150, 205, 170], [215, 238, 222], [255, 214, 0]);
+  const niv = ll ? [0, 64, 128, 192, 255] : [0, 128, 255];
   for (const r of niv) for (const g of niv) for (const b of niv) if (p.length < 255) p.push([r, g, b]);
   while (p.length < 256) p.push([0, 0, 0]);
-  return p; // el índice 255 queda como transparente
-})();
-let LUT = null;
-function armarLUT() {
-  LUT = new Uint8Array(32768);
+  return p;
+}
+const LUTS = {};
+function lutDe(clave, pal) {
+  if (LUTS[clave]) return LUTS[clave];
+  const L = new Uint8Array(32768);
   for (let r = 0; r < 32; r++) for (let g = 0; g < 32; g++) for (let b = 0; b < 32; b++) {
     const R = r * 8 + 4, G = g * 8 + 4, B = b * 8 + 4;
     let mej = 0, dm = 1e9;
     for (let i = 0; i < 255; i++) {
-      const q = PALETA[i], d = 3 * (R - q[0]) ** 2 + 4 * (G - q[1]) ** 2 + 2 * (B - q[2]) ** 2;
+      const q = pal[i], d = 3 * (R - q[0]) ** 2 + 4 * (G - q[1]) ** 2 + 2 * (B - q[2]) ** 2;
       if (d < dm) { dm = d; mej = i; }
     }
-    LUT[(r << 10) | (g << 5) | b] = mej;
+    L[(r << 10) | (g << 5) | b] = mej;
   }
+  return LUTS[clave] = L;
 }
 
 // Codificador LZW de GIF (mismo esquema que omggif)
@@ -848,59 +935,11 @@ function cargarCORS(url) {
   });
 }
 
-function dibujarSello(x, W, d) {
-  const e = Math.max(1, W / 640);
-  x.font = `700 ${Math.round(24 * e)}px system-ui,sans-serif`;
-  const t1 = fHora.format(d) + ' HOA';
-  x.font = `700 ${Math.round(24 * e)}px system-ui,sans-serif`;
-  const w1 = x.measureText(t1).width;
-  x.font = `${Math.round(13 * e)}px system-ui,sans-serif`;
-  const t2 = fDia.format(d) + ' · ' + fHoraU.format(d) + ' UTC';
-  const w2 = x.measureText(t2).width;
-  const bw = Math.max(w1, w2) + 18 * e, bh = 50 * e;
-  x.fillStyle = 'rgba(0,0,0,.75)';
-  x.fillRect(8 * e, 8 * e, bw, bh);
-  x.fillStyle = '#fff'; x.textBaseline = 'top';
-  x.font = `700 ${Math.round(24 * e)}px system-ui,sans-serif`;
-  x.fillText(t1, 17 * e, 13 * e);
-  x.fillStyle = '#ddd';
-  x.font = `${Math.round(13 * e)}px system-ui,sans-serif`;
-  x.fillText(t2, 17 * e, 40 * e);
-  // crédito
-  x.font = `${Math.round(11 * e)}px system-ui,sans-serif`;
-  const cr = 'GOES-19 canal 13 · NOAA/STAR';
-  const wc = x.measureText(cr).width;
-  x.fillStyle = 'rgba(0,0,0,.6)';
-  x.fillRect(W - wc - 16 * e, 8 * e, wc + 8 * e, 17 * e);
-  x.fillStyle = '#eee';
-  x.fillText(cr, W - wc - 12 * e, 11 * e);
-}
-function dibujarBarra(x, W, H) {
-  const e = Math.max(1, W / 640);
-  const bx = 0, bw = W, bh = 36 * e, by = H - bh;
-  x.fillStyle = '#000';
-  x.fillRect(bx, by, bw, bh);
-  const ix = bx + 14 * e, iw = bw - 28 * e, iy = by + 6 * e, ih = 10 * e;
-  const g = x.createLinearGradient(ix, 0, ix + iw, 0);
-  [[0, '#fff'], [.124, '#fff'], [.212, '#000'], [.214, '#040000'], [.277, '#f00'], [.348, '#ff0'], [.415, '#0f0'], [.487, '#000073'], [.573, '#0ff'], [.582, '#bebebe'], [1, '#7d7d7d']].forEach(([o, c]) => g.addColorStop(o, c));
-  x.fillStyle = g; x.fillRect(ix, iy, iw, ih);
-  x.strokeStyle = 'rgba(255,255,255,.6)'; x.lineWidth = 1; x.strokeRect(ix, iy, iw, ih);
-  x.fillStyle = '#fff'; x.textBaseline = 'top';
-  x.font = `${Math.round(11 * e)}px system-ui,sans-serif`;
-  const et = [['−100', .07], ['−80', .211], ['−60', .352], ['−40', .493], ['−20', .718], ['0 °C', 1]];
-  et.forEach(([t, f], i) => {
-    const px = ix + iw * f, w = x.measureText(t).width;
-    x.fillRect(px - .5, iy + ih, 1, 3 * e);
-    const tx = i === et.length - 1 ? px - w : px - w / 2;
-    x.fillText(t, tx, iy + ih + 4 * e);
-  });
-}
-function dibujarMarca(x, cx, cy, W) {
-  const e = Math.max(1, W / 640);
+function dibujarMarca(x, cx, cy, e) {
   x.lineWidth = 2 * e;
   x.strokeStyle = 'rgba(0,0,0,.7)'; x.beginPath(); x.arc(cx, cy, 7 * e, 0, 7); x.stroke();
   x.strokeStyle = '#fff'; x.beginPath(); x.arc(cx, cy, 5 * e, 0, 7); x.stroke();
-  x.font = `600 ${Math.round(12 * e)}px system-ui,sans-serif`; x.textBaseline = 'middle';
+  x.font = `800 ${Math.round(13 * e)}px Nunito,system-ui,sans-serif`; x.textBaseline = 'middle'; x.textAlign = 'left';
   x.lineWidth = 3 * e; x.strokeStyle = 'rgba(0,0,0,.8)'; x.strokeText('Resistencia', cx + 10 * e, cy);
   x.fillStyle = '#fff'; x.fillText('Resistencia', cx + 10 * e, cy);
 }
@@ -929,81 +968,218 @@ function sumarRayos(dst, src, W, H) {
     }
   }
 }
+// Igual que la clase .gris de la capa de topes (grayscale, brightness .78, contrast 1.05)
+function aGris(im) {
+  const d = im.data;
+  for (let i = 0; i < d.length; i += 4) {
+    let v = (.2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2]) * .78;
+    v = (v - 127.5) * 1.05 + 127.5; v = v < 0 ? 0 : v > 255 ? 255 : v;
+    d[i] = d[i + 1] = d[i + 2] = v;
+  }
+}
 
 const espera = () => new Promise(r => setTimeout(r, 0));
-// Logo de la Municipalidad, abajo a la derecha sobre la barra (mismo lugar que en la página)
-function dibujarLogo(x, W, H) {
-  const im = $('logoMuni');
-  if (!im.complete || !im.naturalWidth) return;
-  const e = Math.max(1, W / 640);
-  const lw = Math.round(Math.min(200 * e, Math.max(110, W * .26))), lh = Math.round(lw * im.naturalHeight / im.naturalWidth);
-  const lx = W - 8 * e - lw, ly = H - 36 * e - 6 * e - lh, r = 6 * e;
-  x.save();
-  x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 4 * e; x.shadowOffsetY = e;
-  x.fillStyle = '#fff'; x.beginPath(); x.roundRect(lx, ly, lw, lh, r); x.fill();
-  x.restore();
-  x.save(); x.beginPath(); x.roundRect(lx, ly, lw, lh, r); x.clip();
-  x.drawImage(im, lx, ly, lw, lh);
-  x.restore();
+let fuentes = null;
+function cargarFuentes() {
+  if (!fuentes) fuentes = Promise.all([600, 700, 800, 900].map(w =>
+    new FontFace('Nunito', `url(fonts/Nunito-${w}.ttf)`, {weight: String(w)}).load().then(f => document.fonts.add(f))
+  )).catch(() => null);
+  return fuentes;
 }
+function cargarImg(src) {
+  return new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+}
+const fDiaL = new Intl.DateTimeFormat('es-AR', {timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long'});
+const fDM = new Intl.DateTimeFormat('es-AR', {timeZone: TZ, day: '2-digit', month: '2-digit'});
+const ZONA = {sud: 'Sudamérica', nea: 'Noreste argentino (NEA)', res: 'Resistencia y alrededores'};
+const may = s => s.charAt(0).toUpperCase() + s.slice(1);
+// Textos de fecha y hora del loop: dos líneas en negrita para el flyer y una corta para el texto
+function periodo(p0, p1) {
+  const dia = may(fDiaL.format(p1).replace(',', ''));
+  if (fDM.format(p0) === fDM.format(p1)) return {l1: dia, l2: `de ${fHora.format(p0)} a ${fHora.format(p1)} h`, corto: `${dia}, de ${fHora.format(p0)} a ${fHora.format(p1)} h`};
+  return {l1: `Desde el ${fDM.format(p0)} a las ${fHora.format(p0)} h`, l2: `hasta el ${fDM.format(p1)} a las ${fHora.format(p1)} h`,
+    corto: `Del ${fDM.format(p0)} ${fHora.format(p0)} h al ${fDM.format(p1)} ${fHora.format(p1)} h`};
+}
+
+// Parte fija del flyer (se dibuja una vez). Coordenadas de diseño en 1080 × 1920.
+async function flyerBase(o) {
+  const cv = document.createElement('canvas'); cv.width = FW; cv.height = FH;
+  const x = cv.getContext('2d');
+  x.scale(FK, FK);
+  const F = (w, s) => `${w} ${s}px Nunito,system-ui,sans-serif`;
+  const T = (tx, ty, t, f, c, base = 'top', al = 'left') => { x.font = f; x.fillStyle = c; x.textBaseline = base; x.textAlign = al; x.fillText(t, tx, ty); };
+  const tw = (t, f) => { x.font = f; return x.measureText(t).width; };
+  const verde = `rgb(${VERDE})`;
+  x.fillStyle = '#fff'; x.fillRect(0, 0, 1080, 1920);
+  // encabezado verde con la esquina inferior izquierda redondeada
+  const HH = 372, R = 150, P = 60;
+  x.fillStyle = verde; x.fillRect(0, 0, 1080, HH);
+  x.fillStyle = '#fff'; x.fillRect(0, HH - R, R, R);
+  x.fillStyle = verde; x.beginPath(); x.moveTo(R, HH - R); x.arc(R, HH - R, R, Math.PI / 2, Math.PI); x.closePath(); x.fill();
+  // píldora
+  const pt = 'Imagen satelital', pf = F(900, 46), pw = tw(pt, pf);
+  x.fillStyle = '#fff'; x.beginPath(); x.roundRect(P, 48, pw + 60, 82, 41); x.fill();
+  T(P + 30, 89, pt, pf, verde, 'middle');
+  // satélite
+  x.save(); x.translate(915, 118); x.rotate(-0.5); x.lineWidth = 5; x.strokeStyle = INK; x.lineJoin = 'round';
+  for (const s of [-1, 1]) {
+    x.fillStyle = '#fff'; x.beginPath(); x.rect(s > 0 ? 44 : -152, -28, 108, 56); x.fill(); x.stroke();
+    x.beginPath(); for (const k of [1, 2, 3]) { const px = (s > 0 ? 44 : -152) + k * 27; x.moveTo(px, -28); x.lineTo(px, 28); } x.moveTo(s > 0 ? 44 : -152, 0); x.lineTo(s > 0 ? 152 : -44, 0); x.stroke();
+    x.beginPath(); x.moveTo(s * 34, 0); x.lineTo(s * 44, 0); x.stroke();
+  }
+  x.fillStyle = '#d7eede'; x.beginPath(); x.roundRect(-34, -40, 68, 80, 10); x.fill(); x.stroke();
+  x.fillStyle = '#fff'; x.beginPath(); x.arc(0, 62, 18, Math.PI, 0); x.closePath(); x.fill(); x.stroke();
+  x.restore();
+  x.save(); x.lineWidth = 6; x.strokeStyle = '#fff'; x.lineCap = 'round';
+  for (const r of [30, 52]) { x.beginPath(); x.arc(915 - 62, 118 + 104, r, Math.PI * .55, Math.PI * .95); x.stroke(); }
+  x.restore();
+  T(P, 164, o.sobre, F(600, 46), '#fff');
+  T(P, 214, o.titulo, F(900, o.titulo.length > 14 ? 72 : 80), '#fff');
+  const f1 = F(600, 34), f2 = F(900, 34);
+  T(P, 312, o.linea1, f1, '#fff'); T(P + tw(o.linea1, f1), 312, o.linea2, f2, '#fff');
+  // fechas y zona
+  T(P, 398, o.per.l1, F(900, 44), INK);
+  T(P, 452, o.per.l2, F(900, 44), INK);
+  T(P, 512, o.zona, F(700, 31), verde);
+  // marco del mapa
+  x.fillStyle = '#000'; x.beginPath(); x.roundRect(MAPA.x, MAPA.y, MAPA.s, MAPA.s, 26); x.fill();
+  // escala
+  const ly = MAPA.y + MAPA.s + 24;
+  T(P, ly, o.escala, F(800, 32), INK);
+  const by = ly + 50, bw = 960, bh = 30;
+  if (o.modo === 'lluvia') {
+    LLC.forEach((c, i) => { x.fillStyle = `rgb(${c})`; x.fillRect(P + i * bw / 8, by, bw / 8, bh); });
+    LLCORTES.forEach((t, i) => T(P + i * bw / 8 + 4, by + bh + 8, t, F(700, 22), INK));
+    T(P + bw, by + bh + 8, 'mm/h', F(700, 22), INK, 'top', 'right');
+  } else if (o.modo === 'rayos') {
+    const g = x.createLinearGradient(P, 0, P + bw, 0);
+    ['#12d40f', '#c6f000', '#ffd000', '#ff5a00', '#ff0a5a', '#ff00ff'].forEach((c, i) => g.addColorStop(i / 5, c));
+    x.fillStyle = g; x.fillRect(P, by, bw, bh);
+    T(P, by + bh + 8, 'Pocos flashes', F(700, 22), INK); T(P + bw, by + bh + 8, 'Muchos flashes', F(700, 22), INK, 'top', 'right');
+  } else {
+    const g = x.createLinearGradient(P, 0, P + bw, 0);
+    [[0, '#fff'], [.124, '#fff'], [.212, '#000'], [.214, '#040000'], [.277, '#f00'], [.348, '#ff0'], [.415, '#0f0'], [.487, '#000073'], [.573, '#0ff'], [.582, '#bebebe'], [1, '#7d7d7d']].forEach(([s, c]) => g.addColorStop(s, c));
+    x.fillStyle = g; x.fillRect(P, by, bw, bh);
+    [['−100', .07], ['−80', .211], ['−60', .352], ['−40', .493], ['−20', .718], ['0 °C', 1]].forEach(([t, f], i, a) => {
+      x.fillStyle = INK; x.fillRect(P + bw * f - 1, by + bh, 2, 6);
+      T(P + bw * f, by + bh + 8, t, F(700, 22), INK, 'top', i === a.length - 1 ? 'right' : 'center');
+    });
+  }
+  x.strokeStyle = '#999'; x.lineWidth = 1.5; x.strokeRect(P, by, bw, bh);
+  // pie gris: solo el logo de la Municipalidad y la línea de fuente
+  const TOP = 1710;
+  x.fillStyle = GRIS; x.beginPath(); x.roundRect(0, TOP, 1080, 280, 60); x.fill();
+  const lg = await cargarImg('logo-flyer.png');
+  if (lg) { const lh = 122, lw = lg.width * lh / lg.height; x.drawImage(lg, 540 - lw / 2, TOP + 12, lw, lh); }
+  T(540, 1880, o.pie, F(700, 22), DGRIS, 'middle', 'center');
+  return cv;
+}
+const MAPA = {x: 60, y: 560, s: 960};
+// Rótulos sobre el mapa, como las etiquetas blancas del mapa de las alertas
+function chip(x, tx, ty, t, f, al = 'left', fondo = '#fff', tinta = INK) {
+  x.font = f; const w = x.measureText(t).width + 28;
+  const lx = al === 'right' ? tx - w : tx;
+  x.fillStyle = fondo; x.beginPath(); x.roundRect(lx, ty, w, 44, 12); x.fill();
+  x.fillStyle = tinta; x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillText(t, lx + 14, ty + 23);
+  return w;
+}
+
 let gifURL = null, gifArchivo = null;
 
 async function armarGIF(aviso) {
   const v = validos().slice();
   if (!v.length) throw new Error('Todavía no hay imágenes cargadas.');
   const vista = VISTAS[cfg.vista];
-  const cuad = vista.ar === '1/1';
-  const W = cuad ? 640 : 800, H = cuad ? 640 : 480;
-  const g = encuadre(vista, cfg.vista, W, H), w = g.w, h = g.h;
+  const M = Math.round(MAPA.s * FK);
+  const g = encuadre(vista, cfg.vista, M, M), w = g.w, h = g.h;
   const conRayos = cfg.rayos !== 'no';
+  const conLluvia = cfg.lluvia === 'si' && cfg.rayos !== 'solo';
   const conTray = cfg.tray === 'si' && !!(analisis && analisis.celdas && analisis.celdas.length);
-  if (!LUT) { aviso('Preparando colores…'); await espera(); armarLUT(); }
-  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const modo = cfg.rayos === 'solo' ? 'rayos' : conLluvia ? 'lluvia' : 'topes';
+  aviso('Preparando el flyer…'); await espera();
+  await cargarFuentes();
+  const pal = armarPaleta(conLluvia), LUT = lutDe(conLluvia ? 'l' : 'n', pal);
+  const p0 = v[0].t, p1 = v[v.length - 1].t, per = periodo(p0, p1);
+  const fuente = conLluvia ? 'NOAA/NESDIS · GOES-19 · lluvia: Enterprise Rain Rate' : 'NOAA/NESDIS · GOES-19';
+  const base = await flyerBase({
+    modo, per, zona: ZONA[cfg.vista],
+    sobre: modo === 'rayos' ? 'Rayos del' : 'Imágenes del satélite',
+    titulo: modo === 'rayos' ? 'SATÉLITE GOES-19' : modo === 'lluvia' ? 'LLUVIA ESTIMADA' : 'TOPES NUBOSOS',
+    linea1: modo === 'rayos' ? 'Detector de rayos ' : modo === 'lluvia' ? 'Estimación del satélite ' : 'Infrarrojo del satélite ',
+    linea2: modo === 'rayos' ? 'GLM de la NOAA' : 'GOES-19 de la NOAA',
+    escala: modo === 'rayos' ? 'Densidad de rayos (GLM)' : modo === 'lluvia' ? 'Lluvia estimada por satélite (mm/h)' : 'Temperatura de los topes nubosos',
+    pie: `Fuente: ${fuente}  ·  ${fHora.format(p0)} a ${fHora.format(p1)} h`
+  });
+  const cv = document.createElement('canvas'); cv.width = FW; cv.height = FH;
   const x = cv.getContext('2d', {willReadFrequently: true});
-  const cv2 = document.createElement('canvas'); cv2.width = W; cv2.height = H;
-  const x2 = cv2.getContext('2d', {willReadFrequently: true});
-  x.imageSmoothingQuality = x2.imageSmoothingQuality = 'high';
+  const cm = document.createElement('canvas'); cm.width = M; cm.height = M;
+  const xm = cm.getContext('2d', {willReadFrequently: true});
+  const c2 = document.createElement('canvas'); c2.width = M; c2.height = M;
+  const x2 = c2.getContext('2d', {willReadFrequently: true});
+  xm.imageSmoothingQuality = x2.imageSmoothingQuality = 'high';
+  const e = M / 640;
+  const W = FW, H = FH;
 
   const out = [];
   const pushS = s => { for (let i = 0; i < s.length; i++) out.push(s.charCodeAt(i)); };
   const u16 = n => out.push(n & 255, n >> 8 & 255);
   pushS('GIF89a'); u16(W); u16(H); out.push(0xF7, 0, 0);
-  for (const c of PALETA) out.push(c[0], c[1], c[2]);
+  for (const c of pal) out.push(c[0], c[1], c[2]);
   out.push(0x21, 0xFF, 11); pushS('NETSCAPE2.0'); out.push(3, 1, 0, 0, 0);
 
-  const base = Math.round(100 / FPS[cfg.vel]);
+  const demora = Math.round(100 / FPS[cfg.vel]);
   let prev = null, hechos = 0, faltan = 0;
   for (let i = 0; i < v.length; i++) {
     const c = v[i];
     aviso(`Armando cuadro ${i + 1} de ${v.length}…`);
-    const [im13, imG] = await Promise.all([
+    const [im13, imG, imL] = await Promise.all([
       cfg.rayos === 'solo' ? null : cargarCORS(c.c13.src),
-      conRayos && c.glmOk ? cargarCORS(c.glm.src) : null
+      conRayos && c.glmOk ? cargarCORS(c.glm.src) : null,
+      conLluvia && c.llOk ? cargarCORS(c.ll.src) : null
     ]);
     if (cfg.rayos !== 'solo' && !im13) { if (i === 0 && !hechos) throw new Error('cors'); faltan++; continue; }
     if (cfg.rayos === 'solo' && !imG) { faltan++; continue; }
-    x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
-    x.setTransform(...g.m); x.drawImage(cfg.rayos === 'solo' ? imG : im13, 0, 0, w, h); x.resetTransform();
-    if (cfg.rayos === 'sobre' && imG) {
-      x2.clearRect(0, 0, W, H);
-      x2.setTransform(...g.m); x2.drawImage(imG, 0, 0, w, h); x2.resetTransform();
-      const dst = x.getImageData(0, 0, W, H);
-      sumarRayos(dst, x2.getImageData(0, 0, W, H), W, H);
-      x.putImageData(dst, 0, 0);
+    // mapa del cuadro
+    xm.fillStyle = '#000'; xm.fillRect(0, 0, M, M);
+    xm.setTransform(...g.m); xm.drawImage(cfg.rayos === 'solo' ? imG : im13, 0, 0, w, h); xm.resetTransform();
+    if (conLluvia) {
+      const d = xm.getImageData(0, 0, M, M); aGris(d); xm.putImageData(d, 0, 0);
+      if (imL) { xm.setTransform(...g.m); xm.drawImage(imL, 0, 0, w, h); xm.resetTransform(); }
     }
-    if (conTray) trazarTray(x, g.aPantalla, Math.max(1, W / 640));
-    if (cfg.marca === 'si') dibujarMarca(x, ...g.aPantalla(RES.x, RES.y), W);
-    dibujarSello(x, W, c.t);
-    dibujarBarra(x, W, H);
-    dibujarLogo(x, W, H);
-    if (conTray) dibujarRotulo(x, W, H);
+    if (cfg.rayos === 'sobre' && imG) {
+      x2.clearRect(0, 0, M, M);
+      x2.setTransform(...g.m); x2.drawImage(imG, 0, 0, w, h); x2.resetTransform();
+      const dst = xm.getImageData(0, 0, M, M);
+      sumarRayos(dst, x2.getImageData(0, 0, M, M), M, M);
+      xm.putImageData(dst, 0, 0);
+    }
+    if (conTray) trazarTray(xm, g.aPantalla, e);
+    if (cfg.marca === 'si') dibujarMarca(xm, ...g.aPantalla(RES.x, RES.y), e);
+    // flyer: parte fija + mapa con esquinas redondeadas + rótulos
+    x.resetTransform(); x.drawImage(base, 0, 0);
+    x.scale(FK, FK);
+    x.save(); x.beginPath(); x.roundRect(MAPA.x, MAPA.y, MAPA.s, MAPA.s, 26); x.clip();
+    x.drawImage(cm, MAPA.x, MAPA.y, MAPA.s, MAPA.s); x.restore();
+    x.strokeStyle = '#d0d0d0'; x.lineWidth = 3; x.beginPath(); x.roundRect(MAPA.x, MAPA.y, MAPA.s, MAPA.s, 26); x.stroke();
+    chip(x, MAPA.x + 14, MAPA.y + 14, `Imagen de las ${fHora.format(c.t)} h`, '800 26px Nunito,system-ui,sans-serif');
+    let cx = MAPA.x + 14; const cy = MAPA.y + MAPA.s - 58, fch = '700 22px Nunito,system-ui,sans-serif';
+    if (cfg.rayos === 'sobre') {
+      x.font = fch; const wch = x.measureText('Rayos').width + 64;
+      x.fillStyle = '#fff'; x.beginPath(); x.roundRect(cx, cy, wch, 44, 12); x.fill();
+      x.fillStyle = '#000'; x.fillRect(cx + 13, cy + 11, 24, 22); x.fillStyle = '#ffe94d'; x.fillRect(cx + 16, cy + 14, 18, 16);
+      x.fillStyle = INK; x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillText('Rayos', cx + 46, cy + 23);
+      cx += wch + 10;
+    }
+    if (conTray) chip(x, cx, cy, 'Trayectoria: experimental, no es pronóstico oficial', fch);
+    chip(x, MAPA.x + MAPA.s - 14, MAPA.y + 14, fDM.format(c.t) + ' · ' + fHoraU.format(c.t) + ' UTC', '700 22px Nunito,system-ui,sans-serif', 'right', 'rgba(0,0,0,.72)', '#fff');
+    x.resetTransform();
     await espera();
     const d = x.getImageData(0, 0, W, H).data, n = W * H, px = new Uint8Array(n);
     for (let k = 0; k < n; k++) px[k] = LUT[(d[k * 4] >> 3) << 10 | (d[k * 4 + 1] >> 3) << 5 | d[k * 4 + 2] >> 3];
     const idxs = px.slice();
     if (prev) for (let k = 0; k < n; k++) if (px[k] === prev[k]) px[k] = 255;
     prev = idxs;
-    out.push(0x21, 0xF9, 4, (1 << 2) | (prev && hechos ? 1 : 0), base & 255, base >> 8, 255, 0);
+    out.push(0x21, 0xF9, 4, (1 << 2) | (hechos ? 1 : 0), demora & 255, demora >> 8, 255, 0);
     out.push(0x2C); u16(0); u16(0); u16(W); u16(H); out.push(0);
     lzw(hechos ? px : idxs, out);
     hechos++;
@@ -1013,18 +1189,24 @@ async function armarGIF(aviso) {
   // Pausa al final: en vez de una demora larga en el último cuadro (WhatsApp y otros, al pasar el GIF a
   // video, la corren un cuadro y la pausa sale dos veces), se repite el último cuadro con la demora normal.
   // Cada repetición es un píxel transparente de 1×1, así que casi no pesa.
-  const reps = Math.max(1, Math.round(250 / base));
+  const reps = Math.max(1, Math.round(250 / demora));
   for (let k = 0; k < reps; k++) {
-    out.push(0x21, 0xF9, 4, (1 << 2) | 1, base & 255, base >> 8, 255, 0);
+    out.push(0x21, 0xF9, 4, (1 << 2) | 1, demora & 255, demora >> 8, 255, 0);
     out.push(0x2C); u16(0); u16(0); u16(1); u16(1); out.push(0);
     lzw(new Uint8Array([255]), out);
   }
   out.push(0x3B);
-  const p0 = v[0].t, p1 = v[v.length - 1].t;
   const s = new Intl.DateTimeFormat('sv-SE', {timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(p1).replace(/\D/g, '');
-  return {blob: new Blob([new Uint8Array(out)], {type: 'image/gif'}), nombre: `topes-goes19-${s.slice(0, 8)}-${s.slice(8, 12)}.gif`, texto: `Topes nubosos GOES-19 (canal 13), ${fHora.format(p0)} a ${fHora.format(p1)} HOA del ${fDia.format(p1)}${conTray ? '\nIncluye la trayectoria probable: extrapolación experimental, no es pronóstico oficial (alertas oficiales: SMN).' : ''}\n*Subsecretaría de Asuntos Hídricos - Municipalidad de Resistencia*`, faltan};
+  // Texto para compartir con el formato de las Alertas: renglones con emoji, título en negrita y la firma
+  const tit = modo === 'rayos' ? '⚡ *RAYOS* del satélite GOES-19' : modo === 'lluvia' ? '🌧️ *LLUVIA ESTIMADA* por el satélite GOES-19' : '🛰️ *TOPES NUBOSOS* del satélite GOES-19';
+  const lineas = [tit, `📍 ${ZONA[cfg.vista]}`, `🕕 ${per.corto}`];
+  if (cfg.rayos === 'sobre') lineas.push('⚡ Con los rayos detectados por el GLM');
+  if (conLluvia) lineas.push('ℹ️ Lluvia estimada por satélite (experimental), no es radar');
+  if (conTray) lineas.push('🧭 Incluye la trayectoria probable: extrapolación experimental, no es pronóstico oficial');
+  lineas.push('📡 Fuente: NOAA/NESDIS · satélite GOES-19', '⚠️ Alertas oficiales: smn.gob.ar/alertas', '', '🏛️ *Subsecretaría de Asuntos Hídricos - Municipalidad de Resistencia*');
+  const pre = modo === 'lluvia' ? 'lluvia' : modo === 'rayos' ? 'rayos' : 'topes';
+  return {blob: new Blob([new Uint8Array(out)], {type: 'image/gif'}), nombre: `${pre}-goes19-${s.slice(0, 8)}-${s.slice(8, 12)}.gif`, texto: lineas.join('\n'), titulo: tit.replace(/\*/g, '').replace(/^\S+ /, ''), faltan};
 }
-
 const dlg = $('dlgComp');
 $('compartir').onclick = async () => {
   setPlay(false);
@@ -1040,6 +1222,7 @@ $('compartir').onclick = async () => {
     const puede = !!(navigator.canShare && navigator.canShare({files: [gifArchivo]}));
     $('compEnviar').hidden = !puede;
     $('compEnviar').dataset.texto = r.texto;
+    $('compEnviar').dataset.titulo = r.titulo;
     $('compAcciones').hidden = false;
     const mb = (r.blob.size / 1048576).toFixed(1).replace('.', ',');
     $('compTexto').textContent = `GIF listo: ${mb} MB.` + (r.faltan ? ` No pude leer ${r.faltan} cuadro(s) y quedaron afuera.` : '') + (puede ? '' : ' Este navegador no permite compartir archivos; podés descargarlo y mandarlo desde la galería o la carpeta de descargas.');
@@ -1050,7 +1233,7 @@ $('compartir').onclick = async () => {
   }
 };
 $('compEnviar').onclick = async () => {
-  try { await navigator.share({files: [gifArchivo], title: 'Topes nubosos GOES-19', text: $('compEnviar').dataset.texto}); }
+  try { await navigator.share({files: [gifArchivo], title: $('compEnviar').dataset.titulo, text: $('compEnviar').dataset.texto}); }
   catch (e) { if (e.name !== 'AbortError') $('compTexto').textContent = 'No se pudo abrir el menú de compartir. Podés descargar el GIF.'; }
 };
 $('compCerrar').onclick = () => dlg.close ? dlg.close() : dlg.removeAttribute('open');
@@ -1059,6 +1242,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) revi
 
 // --- estado inicial ---
 marcarSeg('segVista', cfg.vista); marcarSeg('segRayos', cfg.rayos); marcarSeg('segCalidad', cfg.cal); marcarSeg('segMarca', cfg.marca); marcarSeg('segTray', cfg.tray); $('btnTray').setAttribute('aria-pressed', cfg.tray === 'si');
+marcarSeg('segLluvia', cfg.lluvia); $('btnLluvia').setAttribute('aria-pressed', cfg.lluvia === 'si');
 $('cuadros').value = String(cfg.n);
 $('velocidad').value = cfg.vel; $('velOut').textContent = FPS[cfg.vel] + ' c/s';
 const ro = new ResizeObserver(geometria); ro.observe(visor);
