@@ -271,10 +271,10 @@ footer .fila{flex-wrap:wrap}
       <a id="original" href="#" target="_blank" rel="noopener">Abrir imagen original</a>
     </div>
     <div id="datos"></div>
-    <p>Imágenes: NOAA/NESDIS/STAR (cdn.star.nesdis.noaa.gov), sector Southern South America, GOES-19 ABI banda 13 cada 10 minutos y GLM densidad de flashes cada 5 minutos. Lluvia estimada: NOAA/NESDIS Enterprise Rain Rate (RRQPE) del GOES-19, datos abiertos de NOAA, pasados a imagen por una tarea automática de este repositorio. Cada imagen del canal 13 aparece unos 10 a 12 minutos después de la hora del cuadro, y la de rayos unos 25 minutos después, así que los últimos cuadros pueden mostrarse un rato sin rayos. La app revisa si hay una nueva cada 2 minutos.</p>
+    <p>Imágenes: NOAA/NESDIS/STAR (cdn.star.nesdis.noaa.gov), sector Southern South America, GOES-19 ABI banda 13 cada 10 minutos y GLM densidad de flashes cada 5 minutos. Lluvia estimada: NOAA/NESDIS Enterprise Rain Rate (RRQPE) del GOES-19, datos abiertos de NOAA, pasados a imagen por una tarea automática de este repositorio. Cada imagen del canal 13 aparece unos 10 a 12 minutos después de la hora del cuadro, y la de rayos unos 25 minutos después, así que los últimos cuadros pueden mostrarse un rato sin rayos. La app revisa si hay una nueva cada 2 minutos y cada vez que volvés a abrirla; si quedó atrás, trae de una vez todas las que faltaban.</p>
   </footer>
 </main>
-<script src="trayectoria.js?v=20"></script>
+<script src="trayectoria.js?v=21"></script>
 <script>
 {
 const BASE = 'https://cdn.star.nesdis.noaa.gov/GOES19';
@@ -439,10 +439,13 @@ function progreso() {
   if (v.length && (!jugando || !cuadros.some(c => c.c13.classList.contains('on')))) mostrar(Math.min(idx, v.length - 1));
 }
 
+let iniciando = false;
 async function iniciar() {
   const gen = ++generacion;
   $('estado').textContent = 'Buscando la última imagen…';
-  const t = await buscarUltimo();
+  iniciando = true;
+  let t;
+  try { t = await buscarUltimo(); } finally { iniciando = false; }
   if (gen !== generacion) return;
   if (!t) {
     $('estado').textContent = 'Sin conexión con el servidor de imágenes';
@@ -568,17 +571,36 @@ function marcarSeg(id, val) {
   for (const b of $(id).querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === val));
 }
 
+// Revisa cada 2 minutos, al volver a la app y al recuperar la conexión.
+// Si la app quedó atrás (pantalla apagada, app en segundo plano, un cuadro que NOAA no publicó),
+// busca el último cuadro publicado y llena todo el hueco de una vez, en vez de avanzar de a uno.
+let revisando = false;
 async function revisarNuevo() {
-  if (!ultimo || document.hidden) return;
+  if (document.hidden || revisando) return;
+  if (!ultimo) { if (!iniciando) iniciar(); return; }
   indiceLluvia();
   const t = new Date(+ultimo + PASO);
   if (Date.now() - t < 7 * 60e3) { estado(); return; }
-  const ok = await probar(urlC13(t), 30000);
-  if (ok) agregarCuadro(t);
-  reintentarRayos();
+  revisando = true;
+  try {
+    if (Date.now() - ultimo > 2.5 * PASO) await ponerAlDia();
+    else if (await probar(urlC13(t), 30000)) agregarCuadro(t);
+    else if (Date.now() - t > 20 * 60e3) await ponerAlDia();
+    reintentarRayos();
+  } finally { revisando = false; }
   estado();
 }
+// Trae todos los cuadros entre el último que tiene la app y el último publicado
+async function ponerAlDia() {
+  const t = await buscarUltimo();
+  if (!t || +t <= +ultimo) return 0;
+  if ((t - ultimo) / PASO >= cfg.n) { ultimo = t; armar(); return cfg.n; }
+  let n = 0;
+  while (+ultimo < +t) { agregarCuadro(new Date(+ultimo + PASO)); n++; }
+  return n;
+}
 function agregarCuadro(t) {
+  if (ultimo && +t <= +ultimo) return; // ya estaba (otra revisión llegó antes)
   ultimo = t;
   const c = crearCuadro(t);
   cuadros.push(c);
@@ -1239,6 +1261,9 @@ $('compEnviar').onclick = async () => {
 $('compCerrar').onclick = () => dlg.close ? dlg.close() : dlg.removeAttribute('open');
 
 document.addEventListener('visibilitychange', () => { if (!document.hidden) revisarNuevo(); });
+window.addEventListener('pageshow', e => { if (e.persisted) revisarNuevo(); });
+window.addEventListener('focus', () => revisarNuevo());
+window.addEventListener('online', () => revisarNuevo());
 
 // --- estado inicial ---
 marcarSeg('segVista', cfg.vista); marcarSeg('segRayos', cfg.rayos); marcarSeg('segCalidad', cfg.cal); marcarSeg('segMarca', cfg.marca); marcarSeg('segTray', cfg.tray); $('btnTray').setAttribute('aria-pressed', cfg.tray === 'si');

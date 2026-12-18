@@ -2,8 +2,11 @@ name: Lluvia estimada GOES-19
 
 # Cada 5 minutos baja las estimaciones de lluvia nuevas del GOES-19 (NOAA, dominio público),
 # las pasa a PNG con la geometría del sector SSA y las publica en la rama «lluvia», que la app
-# lee desde raw.githubusercontent.com. La rama se rehace en cada corrida con un solo commit,
-# así el repositorio no crece. GitHub no garantiza el minuto exacto y a veces saltea corridas.
+# lee desde raw.githubusercontent.com. La rama se rehace en cada publicación con un solo commit,
+# así el repositorio no crece.
+# GitHub dispara las tareas programadas con mucha demora (en la práctica cada 4 a 6 horas en vez de
+# cada 5 minutos), así que cada corrida se queda trabajando hasta 5 h 30 min y revisa cada 5 minutos.
+# Mientras corre, la siguiente corrida programada queda en espera y arranca cuando esta termina.
 on:
   schedule:
     - cron: '*/5 * * * *'
@@ -19,7 +22,7 @@ concurrency:
 jobs:
   lluvia:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,17 +35,34 @@ jobs:
       - run: pip install -r app/scripts/requisitos-lluvia.txt
       - name: Traer los cuadros ya publicados
         run: git clone -q --depth 1 --branch lluvia "https://github.com/${GITHUB_REPOSITORY}.git" out || mkdir -p out
-      - name: Convertir los cuadros nuevos
-        id: conv
-        run: python3 app/scripts/lluvia.py out
-      - name: Publicar en la rama lluvia
-        if: steps.conv.outputs.cambio == 'si'
+      - name: Convertir y publicar cada 5 minutos (hasta 5 h 30 min)
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MINUTOS: 330
         run: |
-          cd out
-          rm -rf .git
-          git init -q -b lluvia
-          git add -A
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Lluvia estimada GOES-19 $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" lluvia
+          fin=$(( $(date +%s) + MINUTOS * 60 ))
+          vuelta=0
+          while :; do
+            vuelta=$((vuelta + 1))
+            salida=$(mktemp)
+            if GITHUB_OUTPUT="$salida" python3 app/scripts/lluvia.py out; then
+              if grep -q '^cambio=si' "$salida"; then
+                ( cd out
+                  rm -rf .git
+                  git init -q -b lluvia
+                  git add -A
+                  git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Lluvia estimada GOES-19 $(date -u +%Y-%m-%dT%H:%MZ)"
+                  git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" lluvia ) \
+                  && echo "Vuelta $vuelta: publicado $(date -u +%H:%M)" || echo "Vuelta $vuelta: falló la publicación"
+              else
+                echo "Vuelta $vuelta: sin cuadros nuevos $(date -u +%H:%M)"
+              fi
+            else
+              echo "Vuelta $vuelta: falló la conversión, reintento en la próxima"
+            fi
+            rm -f "$salida"
+            ahora=$(date +%s)
+            prox=$(( (ahora / 300 + 1) * 300 + 30 ))
+            [ "$prox" -ge "$fin" ] && break
+            sleep $(( prox - ahora ))
+          done

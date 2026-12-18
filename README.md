@@ -19,3 +19,8 @@ El botón "Radar oficial del SMN" abre https://www.smn.gob.ar/radar (los datos d
 ## Compartir
 
 El botón de compartir arma un flyer vertical (9:16) animado con el mismo formato que la app de Alertas: encabezado verde, fechas, mapa animado, escala y pie gris con el logo de la Municipalidad. El texto que lo acompaña lleva la firma de la Subsecretaría en negrita. La tipografía Nunito (`fonts/`) se distribuye bajo la licencia SIL Open Font License 1.1.
+
+## Actualización automática
+
+- La app revisa si hay una imagen nueva cada 2 minutos, al volver a la pestaña o a la app, y al recuperar la conexión. Si quedó atrás (pantalla apagada, app en segundo plano o un cuadro que NOAA no publicó), busca el último cuadro y trae todos los que faltaban de una vez.
+- La lluvia estimada: GitHub dispara las tareas programadas con mucha demora (cada 4 a 6 horas en la práctica), así que cada corrida de `lluvia.yml` se queda trabajando hasta 5 h 30 min y revisa cada 5 minutos. La siguiente corrida programada queda en espera y arranca al terminar la anterior.
